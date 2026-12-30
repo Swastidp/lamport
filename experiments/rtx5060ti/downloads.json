@@ -1,0 +1,1361 @@
+{
+ "llama_cpp_commit": "237d04487aef89b40e1b564bda5843308ac71b48",
+ "python_if_missing": {
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20250529/cpython-3.12.10%2B20250529-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+  "size": 21172386,
+  "sha256": "ca22a9a9e64ecab6d0b5de7cdf8b679ccaa41e9def6aaa2b4aaa6bb23ec7aaba"
+ },
+ "files": [
+  {
+   "group": "engine",
+   "path": "dl/llama-b13708-bin-win-cuda-13.5-x64.zip",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13708/llama-b13708-bin-win-cuda-13.5-x64.zip",
+   "size": 229816815,
+   "sha256": "c8352a9b85b499369ad5a692971e2b648431ec20338c4eba86a0585c45968d19"
+  },
+  {
+   "group": "engine",
+   "path": "dl/cudart-llama-bin-win-cuda-13.5-x64.zip",
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13708/cudart-llama-bin-win-cuda-13.5-x64.zip",
+   "size": 426314199,
+   "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/LICENSE",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/LICENSE",
+   "size": 11343,
+   "git_sha1": "6634c8cc3133b3848ec74b9f275acaaa1ea618ab"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/README.md",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/README.md",
+   "size": 2973,
+   "git_sha1": "36876348676f6ec4efed9edccdf2cd1ea01e365f"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/config.json",
+   "size": 727,
+   "git_sha1": "43c79dcb3766612b23cbed17d0a56ce63efe4e74"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/generation_config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/generation_config.json",
+   "size": 138,
+   "git_sha1": "cbbb3133034e192527e5321b4c679154e4819ab8"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/merges.txt",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/merges.txt",
+   "size": 1671853,
+   "git_sha1": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/model.safetensors",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/model.safetensors",
+   "size": 1192135096,
+   "sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/tokenizer.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/tokenizer.json",
+   "size": 7031645,
+   "git_sha1": "443909a61d429dff23010e5bddd28ff530edda00"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/tokenizer_config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/tokenizer_config.json",
+   "size": 9678,
+   "git_sha1": "6a3829ee9491f36113e64df37573be81df0366f5"
+  },
+  {
+   "group": "model",
+   "path": "Qwen3-0.6B-Base/vocab.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/vocab.json",
+   "size": 2776833,
+   "git_sha1": "4783fe10ac3adce15ac8f358ef5462739852c569"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/__init__.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/__init__.py",
+   "size": 21802,
+   "git_sha1": "c94f2552301e351dc2ad967ad4d1316980abbeab"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/afmoe.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/afmoe.py",
+   "size": 3229,
+   "git_sha1": "844925dca7be44a648c6011f4ef60e4f6ea0d612"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/aion.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/aion.py",
+   "size": 1056,
+   "git_sha1": "2f8f3d5256ab68a27e13a36f8dafd56251971d8a"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/apertus.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/apertus.py",
+   "size": 2862,
+   "git_sha1": "54e2040373ebc0d5aa2b7358b785181e636e9956"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/arctic.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/arctic.py",
+   "size": 6867,
+   "git_sha1": "843e24a7b9edcb0a981af546cdca426d78688052"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/baichuan.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/baichuan.py",
+   "size": 2550,
+   "git_sha1": "769bdd56780ebf3828ef7c7e35acb0d04fdcd5ef"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/bailingmoe.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/bailingmoe.py",
+   "size": 10125,
+   "git_sha1": "18fe8a2b700605c99dad67683e9e0f8130e0e2e1"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/bailingmoe3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/bailingmoe3.py",
+   "size": 14059,
+   "git_sha1": "36b931564927f4eff5354bbe61d9c8341718f00b"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/base.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/base.py",
+   "size": 192572,
+   "git_sha1": "f6fafa8f97445e97f92fbd8968e5ce124ee9f51d"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/beam.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/beam.py",
+   "size": 7025,
+   "git_sha1": "66b28d8f677c49a8a4fe0dcc3a871523308dfcae"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/bert.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/bert.py",
+   "size": 34443,
+   "git_sha1": "f9bfe89641f60e957e8f4de1314e669c3761d8b8"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/bienenelfe1.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/bienenelfe1.py",
+   "size": 1058,
+   "git_sha1": "e29675727b18966c6b75553332e998a54d3c0d9c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/bitnet.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/bitnet.py",
+   "size": 1883,
+   "git_sha1": "82bcadaf9a69839662e72efcc00d7a52a64c835d"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/bloom.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/bloom.py",
+   "size": 2983,
+   "git_sha1": "9654cd4a0f51b50e561555c81e371aaa508a277c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/chameleon.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/chameleon.py",
+   "size": 2436,
+   "git_sha1": "8f2065df6634367853236fda5b3e3b3b96160fb1"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/chatglm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/chatglm.py",
+   "size": 8035,
+   "git_sha1": "ad3e0a2641c8594ed76079c287707505e9deba1f"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/chatterbox.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/chatterbox.py",
+   "size": 22874,
+   "git_sha1": "d438228e5acbdd80026efb11a1037d8e1e1480e4"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/clef.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/clef.py",
+   "size": 9255,
+   "git_sha1": "89664e29d161bc090bebb71bdcf3e5f5ad6e0b3a"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/clover.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/clover.py",
+   "size": 1471,
+   "git_sha1": "d757b64ede6bf5d2ab38a14df2f92edf19845d89"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/codeshell.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/codeshell.py",
+   "size": 1020,
+   "git_sha1": "1c7f1129b549ed2511ae1640b3204454ad5c568d"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/cogvlm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/cogvlm.py",
+   "size": 1085,
+   "git_sha1": "13c314441bfaa2663ade2c279367aa64f4f8fe63"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/cohere_asr.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/cohere_asr.py",
+   "size": 8358,
+   "git_sha1": "332eb5526438ce3f263047e9148a3c8943001cf7"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/command_r.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/command_r.py",
+   "size": 9482,
+   "git_sha1": "0db6eb68afc8bf3a3c52fe35ca0a82f120de6969"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/dbrx.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/dbrx.py",
+   "size": 3689,
+   "git_sha1": "d37ce83e784577082d93ba82398dd101bd0edca1"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/deci.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/deci.py",
+   "size": 9382,
+   "git_sha1": "2ccaa92a98efe28131ff95a44f47358a604b8628"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/deepseek.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/deepseek.py",
+   "size": 51610,
+   "git_sha1": "733a5e5f9a2cf9f9d16493bdccdec7c8f202f71e"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/deepseek41.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/deepseek41.py",
+   "size": 25312,
+   "git_sha1": "9a03b9912460610056bab5e70da35c6f246a1845"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/domynedge.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/domynedge.py",
+   "size": 2731,
+   "git_sha1": "df07add83cbf31f176634b46f87f52773c6ca420"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/dots1.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/dots1.py",
+   "size": 1202,
+   "git_sha1": "ffa3b6db4459cb1370fdbe692fa887190ec968f5"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/dots3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/dots3.py",
+   "size": 16920,
+   "git_sha1": "e34793e58bafb526a53a459b89d31573d3d24e60"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/dotsocr.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/dotsocr.py",
+   "size": 2142,
+   "git_sha1": "ace6aa9a13d5de8e50d8c5b28ca7c2573300b62c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/drama3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/drama3.py",
+   "size": 21673,
+   "git_sha1": "9b490900a44dbe676aa37742701b4540666ebee3"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/dream.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/dream.py",
+   "size": 2870,
+   "git_sha1": "46c245eeea9921a9588c43d52ec2b4602f0cdc1f"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/ergo.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/ergo.py",
+   "size": 7050,
+   "git_sha1": "4877b30f7b029e250d76b6e769046310700c47aa"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/ernie.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/ernie.py",
+   "size": 8835,
+   "git_sha1": "3c4226a2598af81188e5f6f6b549ecc9885ce7b1"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/exaone.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/exaone.py",
+   "size": 15303,
+   "git_sha1": "0919d2ffafe8a04df86ca62f46213cab02b79be0"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/falcon.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/falcon.py",
+   "size": 3053,
+   "git_sha1": "fd0d626e78ccb55709cd5c49b89e981b4431afdb"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/falcon_h1.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/falcon_h1.py",
+   "size": 5506,
+   "git_sha1": "6686f7001c7a2dbe0779e73f00c2129e2c750667"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/fish_realtime.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/fish_realtime.py",
+   "size": 3152,
+   "git_sha1": "d130a85d4e88f6faecb342be88ec5881bb8bf4b3"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/fish_s2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/fish_s2.py",
+   "size": 6381,
+   "git_sha1": "563b52b126afaef7baee6f1bcfdacad207d4a8f7"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/flint.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/flint.py",
+   "size": 1581,
+   "git_sha1": "a69314a9bcc8be78968b0d73a184d4a869dc638a"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/gemma.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/gemma.py",
+   "size": 58320,
+   "git_sha1": "141e76f86d3eba7fb0319e8ba0407fd4eb4d92e5"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/glm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/glm.py",
+   "size": 28236,
+   "git_sha1": "a561e0aa8a00adc0841e831f67140211f205142d"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/gpt2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/gpt2.py",
+   "size": 3250,
+   "git_sha1": "4ec8f0544a9a427df07de7395f53a12348bae8cb"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/gpt_oss.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/gpt_oss.py",
+   "size": 6152,
+   "git_sha1": "22ce9d1715d1a8aef1c60c18a6c440dd45321ae0"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/gptneox.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/gptneox.py",
+   "size": 3062,
+   "git_sha1": "ea920e77e70952670f3398ff02ab6a3cc42abe95"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/granite.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/granite.py",
+   "size": 40961,
+   "git_sha1": "66b03ceca52c621e1ebfe8e62865dbc2aa2dcf0d"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/grok.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/grok.py",
+   "size": 5204,
+   "git_sha1": "b966361d299d1ee017fb9314500241e55eef76c2"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/grovemoe.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/grovemoe.py",
+   "size": 4864,
+   "git_sha1": "f418f18ac407854607134cee9f5e90d666805b5f"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/h2o_lightning.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/h2o_lightning.py",
+   "size": 4586,
+   "git_sha1": "764da4b970dc81f0e1b358ebd7cf3b650b4d262e"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/higgs_audio.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/higgs_audio.py",
+   "size": 2808,
+   "git_sha1": "9e4d8b2b89eef3530510b5a76f511023fe8e3f12"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/hrm_text.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/hrm_text.py",
+   "size": 3802,
+   "git_sha1": "3684fe912a15aac73e617fb51e0903e74b3cc711"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/hunyuan.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/hunyuan.py",
+   "size": 22493,
+   "git_sha1": "2088953c1aa1a2b215a4dae3663797604f1d4538"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/hy_v4.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/hy_v4.py",
+   "size": 11833,
+   "git_sha1": "358e21fe59ae1448f48e7f1d89f936a7a7b1dd9c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/hy_v4_flash.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/hy_v4_flash.py",
+   "size": 33068,
+   "git_sha1": "309b61b64e68934db87410a34b240ddb7509cd72"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/inkling2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/inkling2.py",
+   "size": 35659,
+   "git_sha1": "0184c99900215cb3ac7beb55b903200204001c14"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/internlm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/internlm.py",
+   "size": 10988,
+   "git_sha1": "b1c7bddd39d15b0ee30df40a829648f8238b894a"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/internvl.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/internvl.py",
+   "size": 4523,
+   "git_sha1": "799e23f5f58a5ea580e3d34b148b2b0dc9d7c28b"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/jais.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/jais.py",
+   "size": 4180,
+   "git_sha1": "f3f96c3efd6551e95ace72e1a6a7de3644aa40fe"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/jamba.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/jamba.py",
+   "size": 5055,
+   "git_sha1": "a2e642cb0168f287fdfc5e82997d778aacbaf297"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/januspro.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/januspro.py",
+   "size": 4390,
+   "git_sha1": "0f71ab3cd66b94acdb0f06c63fe61ed14ef3c953"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/k2_horizon.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/k2_horizon.py",
+   "size": 4966,
+   "git_sha1": "8122005f5153de40e5a66620a3962e7056d006bd"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/kimi_k3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/kimi_k3.py",
+   "size": 18065,
+   "git_sha1": "6ea151f72d8f752842f9a00b1906fcb890c23948"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/kimi_linear.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/kimi_linear.py",
+   "size": 11647,
+   "git_sha1": "c205003a5958523f5e9719a5efe202c644e02446"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/kimivl.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/kimivl.py",
+   "size": 8869,
+   "git_sha1": "8234ac0271d44a2a6e356ce5a8fddb5356b2f6fd"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/kokoro.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/kokoro.py",
+   "size": 19471,
+   "git_sha1": "945eccdaa27107baa50d78cce9f5802bd41ef1ca"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/laguna.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/laguna.py",
+   "size": 10564,
+   "git_sha1": "29e0b3d6b318b73aa7f5c608103b9e3a90ddd271"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/lev.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/lev.py",
+   "size": 14148,
+   "git_sha1": "5c319ec25fb3e8b88fb642bc0ad58108211083f6"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/lfm2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/lfm2.py",
+   "size": 24228,
+   "git_sha1": "61b7a0b2b9f0ea8691a668549828feb353391ea3"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/lfm3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/lfm3.py",
+   "size": 33341,
+   "git_sha1": "d525dacc26dfc6505ae99bab4587a10e97777be3"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/lighton_ocr.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/lighton_ocr.py",
+   "size": 933,
+   "git_sha1": "8686fe5c9186887e7472f69d9904b7358dd83bc3"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/limite.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/limite.py",
+   "size": 8673,
+   "git_sha1": "7d413302b8c4b4a11e603c809ba06fa98965b08f"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/llada.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/llada.py",
+   "size": 7090,
+   "git_sha1": "7f91536e13e047cb6a1646f15a6c6871ff67747a"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/llama.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/llama.py",
+   "size": 20337,
+   "git_sha1": "8596cc3f47a1f9abb1c0c08a842f4f6c4867d91c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/llama4.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/llama4.py",
+   "size": 1713,
+   "git_sha1": "280e309dd5a14ee4fc19f870525a6b19b986e338"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/llava.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/llava.py",
+   "size": 7168,
+   "git_sha1": "e193f0b95da425ee69e66d6b224e7c41309fcb94"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/magevl.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/magevl.py",
+   "size": 3414,
+   "git_sha1": "13e3b82021d10b10a415d88d895c5e395e901616"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/maincoder.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/maincoder.py",
+   "size": 453,
+   "git_sha1": "2e291b8a96187b647b5547cde425e4209d70b561"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mamba.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mamba.py",
+   "size": 9739,
+   "git_sha1": "8a2a4637529a4f8140836ab089654684f85f96c9"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/maple.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/maple.py",
+   "size": 3588,
+   "git_sha1": "fb0e87804d53f5ff027921dadc94ab4973268ce0"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mellum.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mellum.py",
+   "size": 5993,
+   "git_sha1": "9dc2192f377896a72cb5b599d32123d09065ecdf"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/metis.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/metis.py",
+   "size": 11201,
+   "git_sha1": "a073ed4df0a9c79b827e10b2a143600f5d2b9d16"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mimo.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mimo.py",
+   "size": 23497,
+   "git_sha1": "982594e858cfa6a9ec44f1ad485eb54cf58bb2a1"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/minicpm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/minicpm.py",
+   "size": 16531,
+   "git_sha1": "d8c50976b2f627ef6c36f0bd253103f593c0ce39"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/minimax.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/minimax.py",
+   "size": 14511,
+   "git_sha1": "c9f512f5fa6fc392667cbc95c9dd8542338a540e"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/minimax_music3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/minimax_music3.py",
+   "size": 13405,
+   "git_sha1": "2fbba8fab4a82276ae4f904d454819aa8c74b746"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mistral.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mistral.py",
+   "size": 9505,
+   "git_sha1": "2cdcdd9f7085a6933dd7b542f26818a1cd5d42e7"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mistral3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mistral3.py",
+   "size": 6523,
+   "git_sha1": "7a2c733036b1b0268520da2f4078a262c3473e73"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mistral4.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mistral4.py",
+   "size": 10491,
+   "git_sha1": "dea6b3ecb9b2071b6accf934894042f0327cb0b0"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/moshi.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/moshi.py",
+   "size": 19584,
+   "git_sha1": "028319385a1cffb813f49257e8c85e565bca181b"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/mpt.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/mpt.py",
+   "size": 2098,
+   "git_sha1": "d5d849ff35a6fd05296e3b55ba3bc3bf5dc057ed"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/muse_glimmer.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/muse_glimmer.py",
+   "size": 8874,
+   "git_sha1": "03a897bd9b97184fa06a8becb695e69bec1e9613"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/muse_spark.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/muse_spark.py",
+   "size": 9860,
+   "git_sha1": "5378b43aca211a091d55d8bf368e2a6527c3527f"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/nanbeige.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/nanbeige.py",
+   "size": 837,
+   "git_sha1": "a5b269a7a2a76a5ccaf4c6eac7c9201a1f215578"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/nemochonk.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/nemochonk.py",
+   "size": 8768,
+   "git_sha1": "49b490c0e259eda85c35c086228ea2e556c10158"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/nemotron.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/nemotron.py",
+   "size": 50471,
+   "git_sha1": "76aa357ab952b5661931dd7a66814d44040fb600"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/olmo.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/olmo.py",
+   "size": 4521,
+   "git_sha1": "e6faa1975864870b2be71ec2eae9e9c43e15b6fb"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/openelm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/openelm.py",
+   "size": 3724,
+   "git_sha1": "8863378bbfaad776d235f56a3a3af3913b3d6a12"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/orion.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/orion.py",
+   "size": 1718,
+   "git_sha1": "3e4c633c18698590c73f97beab48839d3e1172ba"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/pangu.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/pangu.py",
+   "size": 1841,
+   "git_sha1": "74c76532b5a6b1beb69e58b9b93daa5cf64eb91a"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/phi.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/phi.py",
+   "size": 18221,
+   "git_sha1": "7d2532067bb0f2053ddc4a31cf493fa9318ad6c8"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/phonon.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/phonon.py",
+   "size": 6840,
+   "git_sha1": "323870534b2f6d3b2a7e5c04843805eafd02783b"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/pixtral.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/pixtral.py",
+   "size": 2001,
+   "git_sha1": "bd7a1102809a91047b0793d50cfa8b9442af0d02"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/plamo.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/plamo.py",
+   "size": 9538,
+   "git_sha1": "a843e059a11ff2db0c89c1375bd2960e3c908d90"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/plm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/plm.py",
+   "size": 835,
+   "git_sha1": "bca0147e63008dead3f62de80b12a9efa3a83b63"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/pockettts.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/pockettts.py",
+   "size": 26963,
+   "git_sha1": "02de686f47a36ca0e674510bec268259f6f25eef"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/pplx_decider.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/pplx_decider.py",
+   "size": 4825,
+   "git_sha1": "6507d29faecb79376f4e0eea5ab2899130e6ad3c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/quark.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/quark.py",
+   "size": 6701,
+   "git_sha1": "0126474bd18cebddbeba83790a47367ff1585da3"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/qwen.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/qwen.py",
+   "size": 60817,
+   "git_sha1": "d34adb273046f50932e18171effdab23ec630c6b"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/qwen3tts.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/qwen3tts.py",
+   "size": 30757,
+   "git_sha1": "1ea14692bc4cdba2bfc2545ff1a65db1372827be"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/qwen3vl.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/qwen3vl.py",
+   "size": 18715,
+   "git_sha1": "ecffdae1a2db3f322adf67164287fced165aa0fc"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/qwen4exp.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/qwen4exp.py",
+   "size": 13894,
+   "git_sha1": "d3cdb6f491c45186b4247ff5cbcca3e4878fbd53"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/qwenvl.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/qwenvl.py",
+   "size": 9152,
+   "git_sha1": "579a86a99f57f610d5ce7e5bc302020dba8222d7"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/raon1_mini.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/raon1_mini.py",
+   "size": 11910,
+   "git_sha1": "6a195766b84cfa9d6d47433d020433d0b8280c31"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/refact.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/refact.py",
+   "size": 3274,
+   "git_sha1": "d6361512f716b537e652741a36981fe2bb02bc27"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/reverb.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/reverb.py",
+   "size": 17722,
+   "git_sha1": "3ef0199e63021a4d6f02abd617aa50b895918caf"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/ricursive.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/ricursive.py",
+   "size": 4918,
+   "git_sha1": "13cb77367ed4a2513096aaaf1fbd85278e65b487"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/rwkv.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/rwkv.py",
+   "size": 14442,
+   "git_sha1": "e6fa84264efd433e81dd3b3697e5b0b9039a7989"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/sarashina2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/sarashina2.py",
+   "size": 1074,
+   "git_sha1": "fdb3e78da66a96c7926b3972805b15878e9c9e13"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/sensenova_u1.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/sensenova_u1.py",
+   "size": 5554,
+   "git_sha1": "bde5f9d9b38811792528c49b682a0808e3f19eae"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/smallthinker.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/smallthinker.py",
+   "size": 3517,
+   "git_sha1": "73d07b51a341324782039752463877341b9986a7"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/smolvlm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/smolvlm.py",
+   "size": 2153,
+   "git_sha1": "0cccb8f6f97b3409f2f47f5c7b058c8242140925"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/soprano.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/soprano.py",
+   "size": 5059,
+   "git_sha1": "cf4c959c6ba00048b50acfe39c3ca3b7c081acb0"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/spark2_5.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/spark2_5.py",
+   "size": 6319,
+   "git_sha1": "d4ce1c53c0cba57414b8bbcc37bd7bb27a6af244"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/stablelm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/stablelm.py",
+   "size": 4127,
+   "git_sha1": "0af91d90a3445519019cf8853ca829b212b25aff"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/starcoder.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/starcoder.py",
+   "size": 982,
+   "git_sha1": "4a726ac36ad9c2e9b74d5661580912dc86c30bc8"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/step3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/step3.py",
+   "size": 16724,
+   "git_sha1": "93eb3134e09e578e66a59d720282014a8300dba6"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/t5.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/t5.py",
+   "size": 14267,
+   "git_sha1": "e42525794098d2fb6b34d821b74073ff7e781ebe"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/talkie.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/talkie.py",
+   "size": 2138,
+   "git_sha1": "31445243de8bf45c2c1a0537fc501de7eaddd32e"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/tiny_voca.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/tiny_voca.py",
+   "size": 21651,
+   "git_sha1": "6bfa5490732d01b564f3ad759973d5f665ab3ebf"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/ultravox.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/ultravox.py",
+   "size": 11293,
+   "git_sha1": "4a246daa1466207ee1384040396467c3f1629a5f"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/vibevoice_asr.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/vibevoice_asr.py",
+   "size": 7177,
+   "git_sha1": "f160c0e0198544e3f58e0716cfe07a6fcb8120a2"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/vllm_d3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/vllm_d3.py",
+   "size": 2345,
+   "git_sha1": "1e4595fa96a2812ace031ce12ba22eaf9fba4f59"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/vllm_decision2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/vllm_decision2.py",
+   "size": 5044,
+   "git_sha1": "3e7085f14e50da27b55327f95d48ffbe702bc6f4"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/voxcpm.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/voxcpm.py",
+   "size": 15528,
+   "git_sha1": "8fc855830c40f3f68abce31b06ee716b437ec02c"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/wavtokenizer.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/wavtokenizer.py",
+   "size": 1772,
+   "git_sha1": "c9a4b505da93900a72d6503fec09d732a2c57d9e"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/xing.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/xing.py",
+   "size": 5765,
+   "git_sha1": "5ee4670505ef755321695836573cc53584238aea"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/xverse.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/xverse.py",
+   "size": 3766,
+   "git_sha1": "27fcff9d37a96310fcb6d9218e2c6549b6bdab64"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/youtuvl.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/youtuvl.py",
+   "size": 2931,
+   "git_sha1": "e9726107721533a90d8b236c98d61e7393094aff"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/yue2.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/yue2.py",
+   "size": 11174,
+   "git_sha1": "2242af8ebf60c5a40f609d3abe8bb7a3d038b179"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/zaya1.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/zaya1.py",
+   "size": 6841,
+   "git_sha1": "7370378758a8a0a689c4ee8a5424378796788a41"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/conversion/zonos3.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/conversion/zonos3.py",
+   "size": 31102,
+   "git_sha1": "bf1c7a62577a9d9327005562c8becb3291b03c85"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/convert_hf_to_gguf.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/convert_hf_to_gguf.py",
+   "size": 15392,
+   "git_sha1": "6fa878ce66f7f8c40d0e3247796378a40a84d002"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/__init__.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/__init__.py",
+   "size": 219,
+   "git_sha1": "243defc4c1ca42d3713017d8902592f54ac849cd"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/constants.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/constants.py",
+   "size": 328525,
+   "git_sha1": "4b9c42bd410dfa4c0cb9c195bc78ed53cfc1c3aa"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/gguf.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/gguf.py",
+   "size": 478,
+   "git_sha1": "651a81eb828248728f854c85c1a437b52892f275"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/gguf_reader.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/gguf_reader.py",
+   "size": 17100,
+   "git_sha1": "e81268c12eafd1da3e99df6900d04526d928c53b"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/gguf_writer.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/gguf_writer.py",
+   "size": 87421,
+   "git_sha1": "6c46a1dc6970ef6b99123402ffda5d64628f2b70"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/lazy.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/lazy.py",
+   "size": 11989,
+   "git_sha1": "3aa10ec5e3d58a0576e6732e821bd1b2dd438e7e"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/metadata.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/metadata.py",
+   "size": 39452,
+   "git_sha1": "318478074491109913ae142b54aab1c24ed4696d"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/quants.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/quants.py",
+   "size": 73179,
+   "git_sha1": "4d0159af46d68f2f9e083156b51e4c1f9a42a1ba"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/tensor_mapping.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/tensor_mapping.py",
+   "size": 177202,
+   "git_sha1": "e1e69cba50b88c1c5ee02ac2c9162dea84d80a54"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/utility.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/utility.py",
+   "size": 13534,
+   "git_sha1": "154351d8ed63c50f8a66cc0bb9152ec020414077"
+  },
+  {
+   "group": "converter",
+   "path": "llama.cpp/gguf-py/gguf/vocab.py",
+   "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/237d04487aef89b40e1b564bda5843308ac71b48/gguf-py/gguf/vocab.py",
+   "size": 44624,
+   "git_sha1": "9b8b87cf6be72c83cd945c8adf89eeeb0fd82a25"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/certifi-2026.11.20-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+   "size": 127913,
+   "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/82/78/7913aa5816c1606298274f47caf208efdd4245a0da1e309a13e518cc007b/charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+   "size": 214472,
+   "sha256": "40b2ba91f0851aa864994b3c7022e4d96d09026717e6a72e44410d6fb3a74a13"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/colorama-0.4.6-py2.py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl",
+   "size": 25335,
+   "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/filelock-4.7.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/98/67/9a25620cfe8714d1cbc824dfa137726f51c3f96907d03481d59dc4b9a826/filelock-4.7.0-py3-none-any.whl",
+   "size": 250968,
+   "sha256": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/fsspec-2026.9.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl",
+   "size": 221738,
+   "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/hf_xet-1.8.2-cp38-abi3-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/1c/6a/4339ce338aac94277456b0e9fd6dde4c5673fce39980c23c62847777b704/hf_xet-1.8.2-cp38-abi3-win_amd64.whl",
+   "size": 4147924,
+   "sha256": "314b8ad7f03acfa754cbe42f4e3776da9b5f5e53ee833a5de529ed098cceaaa2"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/huggingface_hub-0.36.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a8/af/48ac8483240de756d2438c380746e7130d1c6f75802ef22f3c6d49982787/huggingface_hub-0.36.2-py3-none-any.whl",
+   "size": 566395,
+   "sha256": "48f0c8eac16145dfce371e9d2d7772854a4f591bcb56c9cf548accf531d54270"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/idna-3.22-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+   "size": 70668,
+   "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/jinja2-3.1.6-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+   "size": 134899,
+   "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/markupsafe-3.0.4-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/3f/bf/62495e180b7000aaf30000fff849e933f74264638057176cf46852500adc/markupsafe-3.0.4-cp312-cp312-win_amd64.whl",
+   "size": 14303,
+   "sha256": "11935df9bf455ed0c04eb87bcd720f02b1fe5e02128a9430f23aed6f93336fc7"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/mpmath-1.3.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl",
+   "size": 536198,
+   "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/networkx-3.7-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl",
+   "size": 2142205,
+   "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/numpy-2.2.6-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/36/fa/8c9210162ca1b88529ab76b41ba02d433fd54fecaf6feb70ef9f124683f1/numpy-2.2.6-cp312-cp312-win_amd64.whl",
+   "size": 12614190,
+   "sha256": "c1f9540be57940698ed329904db803cf7a402f3fc200bfe599334c9bd84a40b2"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/packaging-26.4-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+   "size": 140049,
+   "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/protobuf-4.25.9-cp310-abi3-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/f3/16/42a5c7f1001783d2b5bfcecde10127f09010f78982c86ae409122ce3ece6/protobuf-4.25.9-cp310-abi3-win_amd64.whl",
+   "size": 413900,
+   "sha256": "3683c05154252206f7cb2d371626514b3708199d9bcf683b503dabf3a2e38e06"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/pyyaml-6.0.5-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/53/e8/1f393fa258c0f26d284e8d511b928106754871d2b62a1bb3365aaf220540/pyyaml-6.0.5-cp312-cp312-win_amd64.whl",
+   "size": 154977,
+   "sha256": "f570b8a68c24563f835c398a63114daabc93edac6d96500018bf944ebe6b3e17"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/regex-2026.12.31-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/c9/0b/e654080bd760a40bd1ae1a8799b9f07ebb6d0dd33980042bafe94b3bc5e9/regex-2026.12.31-cp312-cp312-win_amd64.whl",
+   "size": 292543,
+   "sha256": "3bdf7f08ed4e0ca3547dec5a2fd367da9e12c9c28ea433dc9840781054c406e7"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/requests-2.34.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl",
+   "size": 73075,
+   "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/safetensors-0.8.0-cp310-abi3-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/1b/6d/3fba214c1e5e0f69991677ec3bc17023f0421776975e1de0c682dca475e2/safetensors-0.8.0-cp310-abi3-win_amd64.whl",
+   "size": 355540,
+   "sha256": "096ec1a98435df7beb08853bb5aa9081a84f23d0adc67ed1a0a10550f608373f"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/sentencepiece-0.2.1-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/2d/81/92df5673c067148c2545b1bfe49adfd775bcc3a169a047f5a0e6575ddaca/sentencepiece-0.2.1-cp312-cp312-win_amd64.whl",
+   "size": 1054671,
+   "sha256": "4cdc7c36234fda305e85c32949c5211faaf8dd886096c7cea289ddc12a2d02de"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/setuptools-81.0.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/e1/e3/c164c88b2e5ce7b24d667b9bd83589cf4f3520d97cad01534cd3c4f55fdb/setuptools-81.0.0-py3-none-any.whl",
+   "size": 1062021,
+   "sha256": "fdd925d5c5d9f62e4b74b30d6dd7828ce236fd6ed998a08d81de62ce5a6310d6"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/sympy-1.14.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl",
+   "size": 6299353,
+   "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/tokenizers-0.22.2-cp39-abi3-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/65/71/0670843133a43d43070abeb1949abfdef12a86d490bea9cd9e18e37c5ff7/tokenizers-0.22.2-cp39-abi3-win_amd64.whl",
+   "size": 2747786,
+   "sha256": "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/torch-2.11.0-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/1c/ff/6756f1c7ee302f6d202120e0f4f05b432b839908f9071157302cedfc5232/torch-2.11.0-cp312-cp312-win_amd64.whl",
+   "size": 114556047,
+   "sha256": "fbf39280699d1b869f55eac536deceaa1b60bd6788ba74f399cc67e60a5fab10"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/tqdm-4.70.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/62/3b/1be88874b4a3ba59026e1eb28bf3a1e9b56641162e86cbfd38baeb3282d9/tqdm-4.70.2-py3-none-any.whl",
+   "size": 80326,
+   "sha256": "5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/transformers-4.57.6-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/03/b8/e484ef633af3887baeeb4b6ad12743363af7cce68ae51e938e00aaa0529d/transformers-4.57.6-py3-none-any.whl",
+   "size": 11993498,
+   "sha256": "4c9e9de11333ddfe5114bc872c9f370509198acf0b87a832a0ab9458e2bd0550"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/typing_extensions-4.16.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+   "size": 45571,
+   "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+  },
+  {
+   "group": "wheel",
+   "path": "wheels/urllib3-2.8.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl",
+   "size": 137362,
+   "sha256": "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"
+  }
+ ]
+}
