@@ -13,6 +13,7 @@
 //! | MoE + chunked attention | `llama4` (its `text_config`), `llama4_text` |
 //! | Gated DeltaNet + gated attention + dense/MoE + MTP | `qwen3_next`, `qwen3_5` (its `text_config`), `qwen3_5_text`, `qwen3_5_moe` (its `text_config`), `qwen3_5_moe_text` |
 //! | GQA + sinks + MoE | `gpt_oss` |
+//! | GQA + full-width QK norm + MoE without a shared expert | `minimax_m2` |
 //! | Mamba-2 / GQA / relu² MLP or relu² MoE hybrid, one mixer per layer | `nemotron_h` |
 //! | GQA + optional QK norm + dense prefix + MoE + MTP | `glm4_moe` |
 //! | MLA + MoE + MTP | `deepseek_v2`, `deepseek_v3`, `deepseek_v32`, `kimi_k2` (DeepseekV3ForCausalLM), `glm4_moe_lite` |
@@ -59,7 +60,7 @@ pub enum SpecError {
     },
 }
 
-const SUPPORTED: &str = "llama, mistral, granite, bloom, olmo2, qwen, qwen2, qwen3, gemma2, gemma3, gemma3_text, gemma4, gemma4_unified, gemma4_text, gemma4_unified_text, qwen2_moe, qwen3_moe, mixtral, llama4, llama4_text, qwen3_next, qwen3_5, qwen3_5_text, qwen3_5_moe, qwen3_5_moe_text, gpt_oss, glm4_moe, glm4_moe_lite, deepseek_v2, deepseek_v3, deepseek_v32, kimi_k2, kimi_linear, nemotron_h, deepseek_v4";
+const SUPPORTED: &str = "llama, mistral, granite, bloom, olmo2, qwen, qwen2, qwen3, gemma2, gemma3, gemma3_text, gemma4, gemma4_unified, gemma4_text, gemma4_unified_text, qwen2_moe, qwen3_moe, mixtral, llama4, llama4_text, qwen3_next, qwen3_5, qwen3_5_text, qwen3_5_moe, qwen3_5_moe_text, gpt_oss, glm4_moe, glm4_moe_lite, deepseek_v2, deepseek_v3, deepseek_v32, kimi_k2, kimi_linear, nemotron_h, deepseek_v4, minimax_m2";
 
 /// The subset of HF config fields the adapters read.
 #[derive(Debug, Default, Deserialize)]
@@ -161,6 +162,11 @@ pub(crate) struct HfConfig {
     pub(crate) moe_shared_expert_intermediate_size: Option<u32>,
     pub(crate) n_group: Option<u32>,
     pub(crate) topk_group: Option<u32>,
+    // MiniMax-M2
+    pub(crate) attn_type_list: Option<Vec<u32>>,
+    pub(crate) shared_intermediate_size: Option<u32>,
+    pub(crate) qk_norm_type: Option<String>,
+    pub(crate) use_routing_bias: Option<bool>,
     // Kimi Linear (KDA + MLA hybrid)
     pub(crate) linear_attn_config: Option<LinearAttnConfig>,
 }
@@ -863,6 +869,94 @@ fn gpt_oss(c: &HfConfig, _mt: &str, k: &Common) -> Result<(Vec<LayerGroup>, bool
         router_bias: true,
         hash_table: None,
         expert_bias: true,
+        shared_gate: false,
+        scaled_router: false,
+        gated: true,
+    };
+    let layers = (0..k.n_layers).map(|_| (attention, moe));
+    Ok((group_layers(layers, LayerRole::Decoder, 0), false))
+}
+
+/// MiniMax-M2 (`MiniMaxM2ForCausalLM`: M2 and M2.5): GQA with no biases, `head_dim` set apart
+/// from `hidden_size / heads` and full-width Q/K RMSNorms (`q_norm` of `heads * head_dim`), then
+/// an MoE on every layer with no shared expert, whose sigmoid router adds a per-expert
+/// `e_score_correction_bias`. The checkpoint holds no MTP layer (`use_mtp` is not read). Variants
+/// that change the weights or the attention are refused.
+fn minimax_m2(c: &HfConfig, _mt: &str, k: &Common) -> Result<(Vec<LayerGroup>, bool), SpecError> {
+    let n = k.n_layers as usize;
+    for (refused, field, message) in [
+        (c.head_dim.is_none(), "head_dim", "missing"),
+        (
+            c.attn_type_list
+                .as_ref()
+                .is_some_and(|t| t.len() != n || t.iter().any(|&x| x != 1)),
+            "attn_type_list",
+            "expected 1 (full attention) for every layer",
+        ),
+        (
+            c.layer_types.is_some(),
+            "layer_types",
+            "per-layer attention types are not modelled",
+        ),
+        (
+            c.sliding_window.is_some(),
+            "sliding_window",
+            "sliding-window attention is not modelled",
+        ),
+        (
+            c.shared_intermediate_size.unwrap_or(0) > 0,
+            "shared_intermediate_size",
+            "shared experts are not modelled",
+        ),
+        (
+            c.use_qk_norm != Some(true)
+                || c.qk_norm_type.as_deref().is_some_and(|t| t != "per_layer"),
+            "use_qk_norm",
+            "expected full-width (qk_norm_type per_layer) Q/K norms",
+        ),
+        (
+            c.use_routing_bias != Some(true),
+            "use_routing_bias",
+            "expected true",
+        ),
+        (
+            c.attention_bias == Some(true),
+            "attention_bias",
+            "attention biases are not modelled",
+        ),
+        (
+            c.mlp_bias == Some(true),
+            "mlp_bias",
+            "expert biases are not modelled",
+        ),
+    ] {
+        if refused {
+            return Err(SpecError::Field {
+                field,
+                message: message.into(),
+            });
+        }
+    }
+    let mut attention = k.gqa(false, false, false)?;
+    if let Attention::Gqa { qk_norm_full, .. } = &mut attention {
+        *qk_norm_full = true;
+    }
+    let experts = req(c.num_local_experts, "num_local_experts")?;
+    let top_k = req(c.num_experts_per_tok, "num_experts_per_tok")?;
+    if top_k > experts {
+        return Err(SpecError::Field {
+            field: "num_experts_per_tok",
+            message: format!("{top_k} > {experts} experts"),
+        });
+    }
+    let moe = Ffn::Moe {
+        experts,
+        top_k,
+        expert_intermediate: req(c.intermediate_size, "intermediate_size")?,
+        shared_intermediate: 0,
+        router_bias: true,
+        hash_table: None,
+        expert_bias: false,
         shared_gate: false,
         scaled_router: false,
         gated: true,
@@ -1742,6 +1836,7 @@ impl ModelSpec {
             "llama4" => llama4,
             "qwen3_next" | "qwen3_5_text" | "qwen3_5_moe_text" => qwen3_hybrid,
             "gpt_oss" => gpt_oss,
+            "minimax_m2" => minimax_m2,
             "kimi_linear" => kimi_linear,
             "glm4_moe" => glm4_moe,
             "deepseek_v2" | "deepseek_v3" | "deepseek_v32" | "kimi_k2" | "glm4_moe_lite" => mla_moe,

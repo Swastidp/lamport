@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -150,7 +151,7 @@ def _ffn_facts(tc: dict[str, Any]) -> tuple[list[int], list[int], int, int]:  # 
         shared = [tc["intermediate_size"]]
         if tc.get("interleave_moe_layer_step", 1) > 1:
             dense = [tc["intermediate_size_mlp"]]
-    elif mt == "gpt_oss":
+    elif mt in ("gpt_oss", "minimax_m2"):
         experts, moe_inter = tc["num_local_experts"], tc["intermediate_size"]
     elif tc.get("num_experts"):
         experts, moe_inter = tc["num_experts"], tc["moe_intermediate_size"]
@@ -214,6 +215,10 @@ def facts(c: dict[str, Any]) -> dict[str, Any]:
             # (vllm/models/deepseek_v4/nvidia/model.py DeepseekV4MLP.__init__ and load_weights).
             rows = [f["o_groups"] * ol]  # wo_b input
             cols = [f["q"] * tc["head_dim"], f["o_groups"] * ol]  # wq_b and wo_a outputs
+        elif mt == "minimax_m2":
+            # GQA: o_proj is the only row-parallel input. The fused qkv_proj splits into whole
+            # heads (head_dim 128, one block each), so its shapes hold whenever the head rules do.
+            rows, cols = [f["q"] * tc["head_dim"]], []
         else:
             v, nope = tc["v_head_dim"], tc["qk_nope_head_dim"]
             qk = nope + tc["qk_rope_head_dim"]
@@ -256,7 +261,8 @@ def _layer_refusals(f: dict[str, Any], tp: int, ep: bool) -> list[str]:
 def _engine_refusals(f: dict[str, Any], tp: int, dp: int, pp: int, ep: bool) -> list[str]:
     """vLLM-specific rules, and the ones Lamport leaves open until R2."""
     r: list[str] = []
-    if f["experts"] and f["mt"] in ("qwen2_moe", "qwen3_moe", "qwen3_next") and tp > f["experts"]:
+    full_tp_cap = ("qwen2_moe", "qwen3_moe", "qwen3_next", "minimax_m2")
+    if f["experts"] and f["mt"] in full_tp_cap and tp > f["experts"]:
         r.append("tp_gt_experts")
     if f["mt"] == "gpt_oss" and f["moe_inter"] % (tp * pp * (dp if ep else 1)):
         r.append("gpt_oss_world")
@@ -363,6 +369,8 @@ def sglang_facts(c: dict[str, Any]) -> dict[str, Any]:
             ol = tc["o_lora_rank"]
             attn_rows = [f["o_groups"] * ol]  # wo_b input
             attn_cols = [f["q"] * tc["head_dim"], f["o_groups"] * ol]  # wq_b and wo_a outputs
+        elif mt == "minimax_m2":  # GQA: the fused qkv_proj's parts are whole 128-wide heads
+            attn_rows, attn_cols = [f["q"] * tc["head_dim"]], []
         else:
             v, nope = tc["v_head_dim"], tc["qk_nope_head_dim"]
             qk = nope + tc["qk_rope_head_dim"]
@@ -412,12 +420,19 @@ def _fp8_refusal(f: dict[str, Any], g: dict[str, int]) -> bool:
 
 
 def _fp8_moe_misaligned(f: dict[str, Any], g: dict[str, int]) -> bool:
-    """Strict block-FP8 MoE alignment (fp8.py create_fp8_moe_weight_), which SGLang can relax."""
+    """A block-FP8 expert shard SGLang can't load: not whole blocks (fp8.py
+    create_fp8_moe_weight_) and not refinable to scale blocks of at least 32
+    (_tp_refined_moe_block_sizes; MiniMax-M2's 1536 / TP 8 = 192 refines to 64).
+
+    Assumes the Triton runner, SGLang's default on NVIDIA without expert parallelism; Lamport
+    passes no --moe-runner-backend. A forced deep_gemm refines only where DEEPGEMM_SCALE_UE8M0
+    (SM100, SM120/121), so on H100 it would refuse these splits."""
     b, n = f["fp8"], g["moe_tp"]
     if not b or not f["experts"]:
         return False
     shard = f["moe_inter"] // n
-    return shard % b["bn"] != 0 or (n > 1 and shard % b["bk"] != 0)
+    split = shard % b["bn"] != 0 or (n > 1 and shard % b["bk"] != 0)
+    return split and (f["moe_inter"] % b["bn"] != 0 or math.gcd(b["bk"], shard) < 32)
 
 
 _FULL_TP_EXPERT_CAP = (
@@ -430,6 +445,7 @@ _FULL_TP_EXPERT_CAP = (
     "kimi_k2",
     "glm4_moe",
     "glm4_moe_lite",
+    "minimax_m2",
 )
 
 

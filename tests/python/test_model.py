@@ -209,6 +209,78 @@ def test_smollm3_published_latency_trust_check() -> None:
     assert 0 < 127 * stream_ms < observed_ms
 
 
+MINIMAX = ROOT / "models/minimax-m2.5/config.json"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("head_dim", None),
+        ("attn_type_list", [0] + [1] * 61),
+        ("sliding_window", 4096),
+        ("shared_intermediate_size", 1536),
+        ("use_qk_norm", False),
+        ("use_routing_bias", False),
+        ("attention_bias", True),
+        ("num_experts_per_tok", 257),
+    ],
+)
+def test_minimax_m2_variants_are_refused(tmp_path: Path, field: str, value: object) -> None:
+    config = json.loads(MINIMAX.read_text(encoding="utf-8"))
+    config[field] = value
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    with pytest.raises(ValueError, match=field):
+        model.from_hf_config(path)
+    with pytest.raises(ValueError, match=field):
+        ref_model.summary(config)
+
+
+# Every GPU speed benchmark in the SGLang Cookbook's MiniMax-M2.5 page (Apache-2.0), section 5.1:
+# https://github.com/sgl-project/sglang/blob/4775d5672993396156efed5e87f1d007e8715b3a/docs/cookbook/autoregressive/MiniMax/MiniMax-M2.5.mdx
+# 8x B200 (SGLang 0.5.8) and 8x H100 (0.5.9), --tp 8 --ep 8, random dataset. Each row: machine,
+# concurrency, requests, total input tokens, total generated tokens, median TPOT in ms.
+MINIMAX_PUBLISHED_TPOT = [
+    ("b200", 1, 10, 6091, 4220, 9.89),
+    ("b200", 16, 80, 39588, 40805, 16.06),
+    ("b200", 100, 500, 249331, 252662, 34.29),
+    ("b200", 1, 10, 41941, 4220, 10.01),
+    ("b200", 16, 80, 300020, 41669, 16.61),
+    ("b200", 64, 320, 1273893, 170000, 32.69),
+    ("h100", 1, 10, 6101, 4220, 8.08),
+    ("h100", 16, 80, 39668, 40805, 14.98),
+    ("h100", 100, 500, 249831, 252662, 30.09),
+]
+
+
+def test_minimax_m2_published_latency_trust_check() -> None:
+    """All nine points, none chosen by its error. No MiniMax measurement is in any fit.
+
+    Assumes FP8 weights (the checkpoint), BF16 KV (the launch sets no KV dtype) and decode-only
+    steps at the mean context. H100 has no SGLang calibration, so only the datasheet model.
+    See models/README.md for the errors.
+    """
+    from lamport import _core  # noqa: PLC0415
+
+    plan = json.dumps(
+        {"tp": 8, "expert_parallel": True, "weight_format": "fp8", "kv_format": "bf16"}
+    )
+    b200 = str(ROOT / "calibrations/public/b200x8-nvlink.sglang.calib.yaml")
+    for gpu, conc, n, tokens_in, tokens_out, published in MINIMAX_PUBLISHED_TPOT:
+        machine = str(ROOT / f"machines/{gpu}x8-nvlink.yaml")
+        state = json.dumps({"contexts": [(tokens_in + tokens_out / 2) / n] * conc})
+        got = []
+        for calib in (None, b200) if gpu == "b200" else (None,):
+            step = json.loads(_core.CostModel(str(MINIMAX), machine, "{}", calib).step(plan, state))
+            assert step["feasible"]
+            got.append(1000 * step["tpot"])
+        print(gpu, conc, published, *(f"{ms:.3f} {ms / published - 1:+.1%}" for ms in got))
+        # Lamport is optimistic at every point; calibration closes part of the gap.
+        assert 0 < got[0] < published
+        assert got == sorted(got)
+        assert got[-1] < published
+
+
 def test_unsupported_model_type(tmp_path: Path) -> None:
     d = tmp_path / "gpt2"
     d.mkdir()

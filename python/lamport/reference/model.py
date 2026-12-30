@@ -132,6 +132,29 @@ def _qwen_config(c: dict[str, Any]) -> dict[str, Any]:
     return dict(c, head_dim=width, num_key_value_heads=heads, tie_word_embeddings=False)
 
 
+def _check_minimax_m2(c: dict[str, Any]) -> None:
+    """MiniMax-M2 variants that change the weights or the attention are refused."""
+    types = c.get("attn_type_list")
+    if types is not None and (len(types) != c["num_hidden_layers"] or any(t != 1 for t in types)):
+        raise ValueError("attn_type_list: expected 1 (full attention) for every layer")
+    for key in ("layer_types", "sliding_window"):
+        if c.get(key) is not None:
+            raise ValueError(f"{key}: not modelled for MiniMax-M2")
+    if c.get("head_dim") is None:
+        raise ValueError("head_dim: missing")
+    if c.get("shared_intermediate_size"):
+        raise ValueError("shared_intermediate_size: shared experts are not modelled")
+    if c.get("use_qk_norm") is not True or c.get("qk_norm_type") not in (None, "per_layer"):
+        raise ValueError("use_qk_norm: expected full-width (qk_norm_type per_layer) Q/K norms")
+    if c.get("use_routing_bias") is not True:
+        raise ValueError("use_routing_bias: expected true")
+    if c["num_experts_per_tok"] > c["num_local_experts"]:
+        raise ValueError("num_experts_per_tok: more than num_local_experts")
+    for key in ("attention_bias", "mlp_bias"):
+        if c.get(key):
+            raise ValueError(f"{key}: not modelled for MiniMax-M2")
+
+
 def dense_intermediate(c: dict[str, Any], mt: str) -> int:
     """One MLP branch. Original QWenMLP splits the configured width between w1 and w2."""
     width: int = c["intermediate_size_mlp"] if mt == "llama4" else c["intermediate_size"]
@@ -144,6 +167,8 @@ def text_config(c: dict[str, Any]) -> dict[str, Any]:
         return _bloom_config(c)
     if c.get("model_type") == "qwen":
         return _qwen_config(c)
+    if c.get("model_type") == "minimax_m2":
+        _check_minimax_m2(c)
     if c.get("model_type") == "qwen2_moe":
         # Both the inventory and the summary must include the gated shared path.
         width = c.get("shared_expert_intermediate_size")
@@ -427,7 +452,7 @@ def _attention(  # noqa: PLR0915
             mt == "glm4_moe" and c.get("use_qk_norm", False)
         ):
             p["norm"] += 2 * d
-        if mt == "olmo2":
+        if mt in ("olmo2", "minimax_m2"):  # full-width Q/K norms
             p["norm"] += (nh + nkv) * d
         if mt == "gpt_oss":
             p["norm"] += nh  # attention sinks, one logit per head
@@ -437,7 +462,7 @@ def _attention(  # noqa: PLR0915
 
 
 def _is_moe(c: dict[str, Any], mt: str, i: int) -> bool:  # noqa: PLR0911
-    if mt in ("mixtral", "gpt_oss", "gemma4_text"):  # Gemma 4: per checkpoint, every layer
+    if mt in ("mixtral", "gpt_oss", "minimax_m2", "gemma4_text"):  # Gemma 4: per checkpoint
         return mt != "gemma4_text" or bool(c.get("enable_moe_block"))
     if mt == "llama4":
         if c.get("moe_layers") is not None:
@@ -469,7 +494,7 @@ def _ffn(c: dict[str, Any], mt: str, moe: bool) -> tuple[Counter[str], int]:
     if mt == KIMI_LINEAR:
         e, ie = c["num_experts"], c["moe_intermediate_size"]
         shared = (c.get("num_shared_experts") or 0) * ie
-    elif mt in ("mixtral", "gpt_oss"):
+    elif mt in ("mixtral", "gpt_oss", "minimax_m2"):
         e, ie, shared = c["num_local_experts"], c["intermediate_size"], 0
     elif mt == "llama4":  # one shared expert, as wide as a routed one
         e, ie = c["num_local_experts"], c["intermediate_size"]
@@ -500,7 +525,7 @@ def _ffn(c: dict[str, Any], mt: str, moe: bool) -> tuple[Counter[str], int]:
     # Nemotron-H keeps its router bias as a buffer, not a parameter: not counted.
     router_bias = mt != NEMOTRON_H and (
         c.get("topk_method") == "noaux_tc"
-        or mt in ("gpt_oss", "glm4_moe", "glm4_moe_lite")
+        or mt in ("gpt_oss", "minimax_m2", "glm4_moe", "glm4_moe_lite")
         or mt == KIMI_LINEAR
     )
     p["router"] += h * e + (e if router_bias else 0) + shared_gate

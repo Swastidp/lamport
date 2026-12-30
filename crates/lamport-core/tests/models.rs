@@ -1610,3 +1610,65 @@ fn olmo2_full_width_qk_norm_and_untied_head() {
     let expected_norm = 16 * (2048 + 2048 + 2048 + 2048) + 2048;
     assert_eq!(s.params_by_class[&TensorClass::Norm], expected_norm);
 }
+
+/// MiniMax-M2 and M2.5 (`minimax_m2`). Element counts per stored dtype, summed from all 125
+/// safetensors headers at each pinned revision, FP8 block scales (`weight_scale_inv`) left out:
+/// attention and experts are FP8, embeddings, LM head and norms BF16, the router gate and its
+/// `e_score_correction_bias` FP32. The index's `total_size` isn't a size of these files.
+#[test]
+fn minimax_m2_matches_checkpoint_elements_by_dtype() {
+    use TensorClass::{AttnOut, AttnQkv, Embedding, Expert, LmHead, Norm, Router};
+    for name in ["minimax-m2", "minimax-m2.5"] {
+        let m = spec(name);
+        let s = m.summary();
+        let by = |c| s.params_by_class[&c];
+        assert!(!m.tied_embeddings, "{name}");
+        assert_eq!(
+            by(AttnQkv) + by(AttnOut) + by(Expert),
+            227_410_968_576,
+            "{name}: FP8"
+        );
+        assert_eq!(
+            by(Embedding) + by(LmHead) + by(Norm),
+            1_230_021_632,
+            "{name}: BF16"
+        );
+        assert_eq!(by(Router), 48_774_656, "{name}: FP32");
+        assert_eq!(s.total_params, 228_689_764_864, "{name}");
+        assert_eq!(s.kv_elements_per_token, 62 * 2 * 8 * 128, "{name}");
+    }
+}
+
+#[test]
+fn minimax_m2_refuses_unmodelled_variants() {
+    let text = std::fs::read_to_string(config("minimax-m2.5")).unwrap();
+    let good: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let mut linear = vec![1; 62];
+    linear[0] = 0;
+    for (field, value) in [
+        ("head_dim", serde_json::Value::Null),
+        ("attn_type_list", serde_json::json!(linear)),
+        ("attn_type_list", serde_json::json!([1])),
+        ("layer_types", serde_json::json!(["full_attention"])),
+        ("sliding_window", serde_json::json!(4096)),
+        ("shared_intermediate_size", serde_json::json!(1536)),
+        ("use_qk_norm", serde_json::json!(false)),
+        ("qk_norm_type", serde_json::json!("per_head")),
+        ("use_routing_bias", serde_json::json!(false)),
+        ("attention_bias", serde_json::json!(true)),
+        ("mlp_bias", serde_json::json!(true)),
+        ("num_experts_per_tok", serde_json::json!(257)),
+    ] {
+        let mut bad = good.clone();
+        bad[field] = value;
+        let err = ModelSpec::from_hf_config_str("bad", &bad.to_string())
+            .unwrap_err()
+            .to_string();
+        let named = if field == "qk_norm_type" {
+            "use_qk_norm"
+        } else {
+            field
+        };
+        assert!(err.contains(named), "{field}: {err}");
+    }
+}

@@ -56,6 +56,8 @@ without network access. Each directory name is the model name used by Lamport.
 | `glm-4.7-flash` | `zai-org/GLM-4.7-Flash` (`glm4_moe_lite`; MLA with 20 query heads, 47 layers: 1 dense + 46 MoE with 64 routed + 1 shared expert, 1 MTP layer) | `7dd20894a642a0aa287e9827cb1a1f7f91386b67` | 31,221,488,576 (elements) |
 | `deepseek-v4-flash` | `deepseek-ai/DeepSeek-V4-Flash` (`deepseek_v4`; 284B params, 13B active, 43 layers: MLA over 512-wide entries with a 128-token sliding window and per-layer compressed KV cache — CSA (ratio 4, overlapping, lightning indexer top-512) and HCA (ratio 128, read in full), window-only layers 0, 1 and 42 — grouped low-rank output, 256 routed + 1 shared expert per layer, 6 per token, hash routing on the first 3 layers, 1 MTP layer; routed experts FP4, shared/attention/indexer/MTP projections FP8 with 128×128 blocks) | `60d8d70770c6776ff598c94bb586a859a38244f1` | 159,609,485,896 bytes (index `total_size`; FP4 + FP8 mixed, see `crates/lamport-core/tests/models.rs`) |
 | `deepseek-v4-pro` | `deepseek-ai/DeepSeek-V4-Pro` (`deepseek_v4`; 1.6T params, hidden 7168, 61 layers: first two layers HCA, then alternating CSA / HCA, last layer window-only; 128 query heads in 16 output groups, 384 routed + 1 shared expert, 6 per token, 1 MTP layer) | `b5968e9190ef611bbf34a7229255be88a0e937c1` | 864,704,792,696 bytes (index `total_size`; see `tests/models.rs`) |
+| `minimax-m2` | `MiniMaxAI/MiniMax-M2` (`minimax_m2`; 62 MoE layers of 256 routed experts, top 8, no shared expert; 48 query and 8 KV heads of 128 on a 3,072 hidden size) | `2a6104622dd83ee7e424e7d218736021a56745bd` | 228,689,764,864 (elements; see MiniMax-M2) |
+| `minimax-m2.5` | `MiniMaxAI/MiniMax-M2.5` (`minimax_m2`; MiniMax-M2's shapes with new weights) | `36f171c15db66576b4b40a4011eb77fe9ac770c2` | 228,689,764,864 (elements; see MiniMax-M2) |
 
 For Qwen3-0.6B-Base the [single file](https://huggingface.co/Qwen/Qwen3-0.6B-Base/blob/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/model.safetensors)
 holds 310 BF16 tensors. Their byte ranges sum to 1,192,135,096 file bytes less the 8-byte
@@ -89,7 +91,7 @@ CSA's indexer keys one `index_head_dim`-wide entry per `ratio` tokens on ratio-4
 DeepSeek-V4 also has a published-latency check (`tests/python/test_model.py::test_deepseek_v4_published_latency_trust_check`). It is not an accuracy claim: the test asserts feasibility for every candidate and checks the selected point only, and seven of the 10 published points it lists are outside 20%. The check passes on 1 of 10 (the selected InferenceX SGLang B200 DeepSeek-V4-Pro point at conc 1, public calibration error -19.37%; uncalibrated -80.32%); conc 16 (-16.82%) and conc 32 (-13.83%) stay inside the 20% bound without passing the check. At high concurrency the public calibration is off by -61.21% (Flash, 4 GPUs, conc 1024), -30.90% (Flash, 4 GPUs, conc 4096), +25.54% and +78.63% (Pro, 8 GPUs, conc 1024 and 4096); the uncalibrated datasheet model is 43.60% to 81.68% below the published TPOT except Pro 8 GPUs conc 4096 at +25.04%. Reproduce them by stepping `lamport._core.CostModel` from `DSV4_PUBLISHED_LATENCY` in `tests/python/test_model.py` as that test does (`ctx = 8192 + 1024/2`, `prefill_tokens = 0`, uncalibrated and public calibrations); the per-point errors are listed in the PR body.
 
 The config files are model metadata only (no weights). The models themselves are under their own
-licences (Llama 3.1 and Llama 4 Community Licenses, the Gemma Terms of Use, [Qwen-7B-Chat terms](https://huggingface.co/Qwen/Qwen-7B-Chat/blob/93a65d34827a3cc269b727e67004743b723e2f83/LICENSE) for original Qwen, Apache-2.0 for Granite, Qwen2, Qwen3, Mistral and gpt-oss, the DeepSeek model licence, a modified MIT licence for Kimi-K2, the NVIDIA Open Model License for Nemotron Nano v2, MIT for GLM-4.5/4.7).
+licences (Llama 3.1 and Llama 4 Community Licenses, the Gemma Terms of Use, [Qwen-7B-Chat terms](https://huggingface.co/Qwen/Qwen-7B-Chat/blob/93a65d34827a3cc269b727e67004743b723e2f83/LICENSE) for original Qwen, Apache-2.0 for Granite, Qwen2, Qwen3, Mistral and gpt-oss, the DeepSeek model licence, a modified MIT licence for Kimi-K2, the NVIDIA Open Model License for Nemotron Nano v2, MIT for GLM-4.5/4.7, a modified MIT licence for MiniMax-M2 and M2.5).
 
 ## BLOOM
 
@@ -361,3 +363,58 @@ input / 256 output tokens. Median across 6 baseline reps: TPOT `1.4773 ms`
 (range `1.4759–1.4780 ms`), TTFT `13.7327 ms`, output throughput `653.43 tok/s`.
 
 Reproduce offline with `python -m pytest -q -s tests/python/test_olmo2_latency.py`.
+
+## MiniMax-M2
+
+`model_type: "minimax_m2"` (`MiniMaxM2ForCausalLM`) differs from the other MoE decoders here in
+its shapes:
+
+- 48 query heads of width 128 are 6,144 wide on a 3,072 hidden size. Only 8 KV heads.
+- Q/K RMSNorms span all heads (`q_norm` 6,144, `k_norm` 1,024), not one head as in Qwen3.
+- Every layer is MoE: 256 experts, top 8, each narrower (1,536) than the hidden size, and no
+  shared expert. A sigmoid router adds a per-expert `e_score_correction_bias`.
+
+The configs set `use_mtp`, but the checkpoints hold no MTP layer, so none is modelled. Partial
+RoPE (`rotary_dim` 64) changes no weight or KV size. Lamport refuses linear-attention layers
+(`attn_type_list` 0), shared experts, sliding windows and biased projections rather than guess.
+The framework sharding export has no rules for this family and says so.
+
+**Parameter count.** The safetensors headers of all 125 shards (read with range requests, at the
+pinned revisions) give the same totals for M2 and M2.5:
+
+| Stored as | Tensors | Elements |
+|---|---|---:|
+| FP8 | attention projections and experts | 227,410,968,576 |
+| BF16 | embeddings, LM head, norms | 1,230,021,632 |
+| FP32 | router gate and `e_score_correction_bias` | 48,774,656 |
+| **Total** | matches Hugging Face's `safetensors.total` | **228,689,764,864** |
+
+The shards also store 13,880,064 FP32 block scales (`weight_scale_inv`), which are not
+parameters: 230,121,630,720 bytes in all. The `total_size` in each index
+(480,836,588,544 for M2, 466,083,044,352 for M2.5) does not match the shards and is not used.
+
+**Latency check.** Every GPU speed benchmark in the
+[SGLang Cookbook's MiniMax-M2.5 page](https://github.com/sgl-project/sglang/blob/4775d5672993396156efed5e87f1d007e8715b3a/docs/cookbook/autoregressive/MiniMax/MiniMax-M2.5.mdx)
+(section 5.1): 8x B200 on SGLang 0.5.8 and 8x H100 on 0.5.9, `--tp 8 --ep 8`, random dataset,
+median TPOT. Lamport steps `b200x8-nvlink` or `h100x8-nvlink` at the mean decode context (input
+plus half the output, per request), with FP8 weights and BF16 KV (the launch sets no KV dtype;
+assumed) and no prefill in the step. No MiniMax measurement is in any calibration.
+
+| GPU | Concurrency | Mean input / output | Published (ms) | Datasheet (gap) | B200 SGLang calibration (gap) |
+|---|---:|---|---:|---:|---:|
+| B200 | 1 | 609 / 422 | 9.89 | 1.55 (-84.3%) | 6.82 (-31.0%) |
+| B200 | 16 | 495 / 510 | 16.06 | 3.30 (-79.5%) | 11.25 (-29.9%) |
+| B200 | 100 | 499 / 505 | 34.29 | 5.99 (-82.5%) | 17.21 (-49.8%) |
+| B200 | 1 | 4,194 / 422 | 10.01 | 1.57 (-84.3%) | 6.86 (-31.5%) |
+| B200 | 16 | 3,750 / 521 | 16.61 | 3.50 (-78.9%) | 11.80 (-28.9%) |
+| B200 | 64 | 3,981 / 531 | 32.69 | 6.26 (-80.8%) | 18.46 (-43.5%) |
+| H100 | 1 | 610 / 422 | 8.08 | 2.01 (-75.1%) | none shipped for SGLang |
+| H100 | 16 | 496 / 510 | 14.98 | 6.04 (-59.7%) | none shipped for SGLang |
+| H100 | 100 | 500 / 505 | 30.09 | 11.77 (-60.9%) | none shipped for SGLang |
+
+Lamport is too fast at all nine points. The calibrated B200 errors are 29-50%, outside 20% at
+every one. Don't use these predictions for MiniMax latency without a measurement of your own.
+The step leaves out prefill work that shares the engine at high concurrency; we haven't
+separated how much of the gap that is.
+
+Reproduce offline with `python -m pytest -q -s tests/python/test_model.py -k minimax_m2_published`.

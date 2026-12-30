@@ -454,7 +454,7 @@ def _attention(
         mt == "glm4_moe" and c.get("use_qk_norm", False)
     ):  # not Llama 4
         t.append(Tensor("norm", 2 * d, "replicate"))
-    if mt == "olmo2":
+    if mt in ("olmo2", "minimax_m2"):
         t.append(Tensor("norm", nh * d, "heads"))
         t.append(Tensor("norm", nkv * d, "kv_heads"))
     if mt == "gpt_oss":
@@ -540,7 +540,7 @@ def _ffn(  # noqa: PLR0912
     if mt == KIMI_LINEAR:
         e, ie = c["num_experts"], c["moe_intermediate_size"]
         shared = (c.get("num_shared_experts") or 0) * ie
-    elif mt in ("mixtral", "gpt_oss"):
+    elif mt in ("mixtral", "gpt_oss", "minimax_m2"):
         e, ie, shared = c["num_local_experts"], c["intermediate_size"], 0
     elif mt == "llama4":
         e, ie = c["num_local_experts"], c["intermediate_size"]
@@ -567,7 +567,7 @@ def _ffn(  # noqa: PLR0912
         t.append(Tensor("hash_table", c["vocab_size"] * c["num_experts_per_tok"], "replicate"))
     elif mt != NEMOTRON_H and (
         c.get("topk_method") == "noaux_tc"
-        or mt in ("gpt_oss", "glm4_moe", "glm4_moe_lite", KIMI_LINEAR)
+        or mt in ("gpt_oss", "minimax_m2", "glm4_moe", "glm4_moe_lite", KIMI_LINEAR)
     ):
         # Per-expert score bias: a vector, not a matmul (counted with norms for compute).
         t.append(Tensor("norm", e, "replicate"))

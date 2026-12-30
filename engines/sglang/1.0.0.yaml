@@ -5,12 +5,17 @@
 # tp = the plan's tp and attn_dp = 1; with it, one engine runs tp = tp·dp, attn_dp = dp and
 # EP over the whole tp group (--tp-size, --attn-dp-size, --ep-size).
 #
-# Not encoded, because no verdict on a shipped model depends on them (tests/fixtures/legality/
-# sglang-1.0.0.json is checked against an oracle that evaluates the strict form):
-# - block-FP8 MoE alignment (quantization/fp8.py create_fp8_moe_weight_): SGLang refines the
-#   scale grid or keeps a blockwise tail depending on the MoE runner backend and platform, so the
-#   verdict isn't a function of the split. For DeepSeek-V3/V3.2 and Kimi-K2 every split whose
+# Not encoded, because no verdict on a shipped model depends on them (tools/legality_oracle.py
+# writes tests/fixtures/legality/sglang-1.0.0.json and fails if FP8 alignment would decide one):
+# - block-FP8 MoE alignment (quantization/fp8.py create_fp8_moe_weight_): a TP shard that splits a
+#   128-wide scale block still loads, because SGLang refines the scale grid
+#   (_tp_refined_moe_block_sizes). Lamport passes no --moe-runner-backend, so without expert
+#   parallelism the runner on NVIDIA is Triton, which takes any block with K >= 32 (on AMD, AITER
+#   skips the check): MiniMax-M2's 1536 / TP 8 = 192 refines to 64, / TP 16 = 96 to 32. With
+#   expert parallelism the shard is whole. For DeepSeek-V3/V3.2 and Kimi-K2 every split whose
 #   expert shard misaligns is already refused by the dense and shared down_proj (fp8_row_ffn).
+#   A forced deep_gemm runner is not modelled: it refines only on SM100/SM120, so on H100 it
+#   refuses those MiniMax splits.
 # - (tp·pp) % nnodes (arg_groups/validation_hook.py check_server_args): legality is evaluated
 #   without a machine, so nnodes is 1.
 schema: engine-profile-v1
@@ -224,6 +229,14 @@ architectures:
         check: "experts % group == 0"
         source: {file: models/gpt_oss.py, symbol: GptOssForCausalLM._load_mxfp4_experts_weights,
                  cond: "assert self.config.num_local_experts % moe_ep_size == 0"}
+  MiniMaxM2ForCausalLM:
+    extra:
+      - id: minimax_m2_tp_le_experts
+        on: {primitive: fused_moe}
+        group: attn
+        check: "tp <= experts"
+        source: {file: models/minimax_m2.py, symbol: MiniMaxM2MoE.__init__,
+                 cond: "self.tp_size > config.num_local_experts (get_parallel().tp_size)"}
   Qwen2MoeForCausalLM:
     extra:
       - id: qwen2_moe_tp_le_experts

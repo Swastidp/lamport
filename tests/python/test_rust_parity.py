@@ -22,7 +22,7 @@ MODELS = [
     "nemotron-nano-9b-v2", "glm-4.5", "glm-4.5-air", "glm-4.7-flash",
     "nemotron-3-nano-30b-a3b", "kimi-linear-48b-a3b-instruct",
     "nemotron-3-nano-30b-a3b", "deepseek-v4-flash", "deepseek-v4-pro",
-    "olmo-2-0425-1b-instruct", "olmo-2-0325-32b-instruct",
+    "olmo-2-0425-1b-instruct", "olmo-2-0325-32b-instruct", "minimax-m2", "minimax-m2.5",
 ]  # fmt: skip
 MACHINES = sorted(p.stem for p in (ROOT / "machines").glob("*.yaml"))
 N_CASES = 150
@@ -41,6 +41,8 @@ EK = {
     "kimi-linear-48b-a3b-instruct": (256, 8),
     "deepseek-v4-flash": (256, 6),
     "deepseek-v4-pro": (384, 6),
+    "minimax-m2": (256, 8),
+    "minimax-m2.5": (256, 8),
 }
 
 

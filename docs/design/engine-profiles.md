@@ -383,7 +383,7 @@ Co-design for TP 6, 12, 24 on vllm@0.34.0:
 - **Qwen3.5's key-head floor division:** whether it crashes at start-up or produces wrong output is unknown.
 - **SGLang (R4):**
   - Gemma 4 shards attention over the full TP group and has no attention-DP path of its own. SGLang doesn't refuse `--attn-dp-size` for it, and whether its output is right under attention DP is unverified. Lamport only uses attention DP with EP, so this affects Gemma-4-26B-A4B with EP.
-  - Block-FP8 MoE alignment depends on SGLang's MoE runner backend and platform (a blockwise tail on CUDA Triton, a finer scale grid otherwise), so it isn't a rule. The oracle checks that no verdict on a shipped model depends on it.
+  - Block-FP8 MoE alignment depends on SGLang's MoE runner backend and platform, so it isn't a rule. A TP shard that splits a 128-wide scale block still loads on the default path: without expert parallelism the runner on NVIDIA is Triton, which takes any block with K ≥ 32 (MiniMax-M2 at TP8 has 192-wide shards and uses 64-wide blocks). Lamport assumes that default and passes no `--moe-runner-backend`. Forcing `deep_gemm` on H100 would refuse MiniMax-M2 at TP8, 16, 24 and 48 without expert parallelism, because it refines only on SM100/SM120 (`DEEPGEMM_SCALE_UE8M0` in `layers/deep_gemm_wrapper/configurer.py`). The oracle fails if a shard Triton can't load is ever the only reason to refuse a split of a shipped model.
   - `(tp·pp) % nnodes` isn't checked: legality is evaluated without a machine.
   - Qwen3-Next's shared expert is fused into the MoE on CUDA and ROCm only; the profile covers those platforms.
 - **Not yet swept:**
