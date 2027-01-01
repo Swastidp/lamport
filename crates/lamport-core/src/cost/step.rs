@@ -13,8 +13,13 @@ use crate::model::TensorClass;
 use super::activation::{OuterNorms, PrefillCost};
 use super::experts;
 use super::inventory::{Inventory, Layer, MoeShape, Shard};
-use super::stats::{expected_max_normal, expected_max_normal_from_groups, touched_probability};
-use super::{Calib, CostError, Fractions, LayerCost, MachineView, Plan, State, StepResult};
+use super::stats::{
+    expected_max_normal, expected_max_normal_from_groups, expected_padded_row_ratio,
+    marlin_block_m, touched_probability,
+};
+use super::{
+    Calib, CostError, ExpertRowPadding, Fractions, LayerCost, MachineView, Plan, State, StepResult,
+};
 
 pub(crate) type UniformEmaxCache = std::collections::HashMap<[(u64, u64, i32); 2], f64>;
 
@@ -419,12 +424,7 @@ impl<'a> CostModel<'a> {
             adds.extend(d.cm.layer_capacity_adds(m, &dplan, lp, &load, &dstate));
         }
         if d.own_head {
-            let copies = if d.cm.model.tied { 1.0 } else { 2.0 };
-            #[allow(clippy::cast_precision_loss)]
-            let bytes = copies
-                * (d.cm.model.vocab * d.cm.model.hidden) as f64
-                * fmt_bytes(dplan.weight_format)
-                / f64::from(dplan.tp);
+            let bytes = d.cm.draft_vocab_bytes(&dplan);
             for (tier, f) in d.cm.fractions(&dplan, "lm_head", None) {
                 adds.push((self.mv.tier_idx(tier)?, bytes * f));
             }
@@ -469,9 +469,8 @@ impl<'a> CostModel<'a> {
         }
         if d.own_head {
             let (bytes, comp, _) = d.cm.head_terms_with_load(&dplan, &load);
-            let copies = if d.cm.model.tied { 1.0 } else { 2.0 };
             sum.read[0] += bytes;
-            sum.stored[0] += copies * bytes;
+            sum.stored[0] += d.cm.draft_vocab_bytes(&dplan);
             sum.t_comp += comp;
         }
         Ok(Some((sum, d.own_head)))
@@ -1201,6 +1200,14 @@ impl<'a> CostModel<'a> {
         )
     }
 
+    fn native_fp4_prefill(&self, plan: &Plan, state: &State) -> bool {
+        matches!(plan.weight_format, NumFormat::Nvfp4 | NumFormat::Mxfp4)
+            && plan.act_format == NumFormat::Bf16
+            && plan.compute_format.is_none()
+            && self.activation_cost(state).is_some()
+            && self.compute_format(plan).unscaled() == NumFormat::Fp4
+    }
+
     #[allow(clippy::cast_precision_loss)]
     fn compute_time(
         &self,
@@ -1238,13 +1245,21 @@ impl<'a> CostModel<'a> {
             .sum();
         let mut expert_flops = 0.0;
         if let Some(moe) = layer.moe {
-            if Self::ep_size(plan) > 1 {
+            let moe_tokens = if Self::ep_size(plan) > 1 {
                 let busiest = Self::busiest_load(layer, plan, state)?;
                 expert_flops = 2.0 * load.ep_tokens * busiest * self.expert_elements(moe, plan);
+                load.ep_tokens
             } else {
                 expert_flops =
                     2.0 * load.tokens * f64::from(moe.top_k) * self.expert_elements(moe, plan)
                         / f64::from(plan.tp);
+                load.tokens
+            };
+            if let Some(ExpertRowPadding::Marlin) = plan.expert_row_padding {
+                let pop = Self::validate_popularity(layer, state)?;
+                let block_m = marlin_block_m(moe_tokens, moe.top_k, moe.experts);
+                expert_flops *=
+                    expected_padded_row_ratio(moe_tokens, pop, moe.experts, moe.top_k, block_m);
             }
         }
         let per = f64::from(1 + state.spec_k);
@@ -1297,9 +1312,14 @@ impl<'a> CostModel<'a> {
         let gemm_time = |flops: f64, p: f64| {
             flops * dec / (p * eff.decode) + flops * (1.0 - dec) / (p * eff.prefill)
         };
-        Ok(gemm_time(dense_gemm, peak)
-            + gemm_time(expert_flops, expert_peak)
-            + attn / (attn_peak * eff.attention))
+        let mut dense_time = gemm_time(dense_gemm, peak);
+        if prefill > 0 && self.native_fp4_prefill(plan, state) {
+            // Cap only base prompt GEMMs. Packing is already in the activation streams.
+            // B200 width differences give 0.497 of peak. See fp4_prefill.py for MXFP4.
+            let rate = eff.prefill.min(0.50);
+            dense_time += 2.0 * prefill as f64 * mm / peak * (rate.recip() - eff.prefill.recip());
+        }
+        Ok(dense_time + gemm_time(expert_flops, expert_peak) + attn / (attn_peak * eff.attention))
     }
 
     fn sync_time(
@@ -1470,9 +1490,7 @@ impl<'a> CostModel<'a> {
         self.validate_plan(plan)?;
         #[allow(clippy::cast_possible_truncation)]
         let sizes = plan.stages(self.model.layers.len() as u32)?;
-        #[allow(clippy::cast_precision_loss)]
-        let emb = (self.model.vocab * self.model.hidden) as f64 * fmt_bytes(plan.weight_format)
-            / f64::from(plan.tp);
+        let (emb, head) = self.vocab_bytes(plan, plan.weight_format);
         let nt = self.mv.num_tiers();
         let last = sizes.len() - 1;
         let mut out = Vec::with_capacity(sizes.len());
@@ -1492,7 +1510,7 @@ impl<'a> CostModel<'a> {
             }
             if s == last && self.model.holds_head && !self.tied_shared(plan) {
                 for (tier, f) in self.fractions(plan, "lm_head", None) {
-                    used[self.mv.tier_idx(tier).expect("validated tier")] += emb * f;
+                    used[self.mv.tier_idx(tier).expect("validated tier")] += head * f;
                 }
             }
             out.push(
@@ -1523,15 +1541,25 @@ impl<'a> CostModel<'a> {
         self.model.tied && plan.pp == 1 && self.model.holds_embedding && self.model.holds_head
     }
 
+    /// Per-device input and output tensors. Only the output can have a bias.
+    #[allow(clippy::cast_precision_loss)]
+    fn vocab_bytes(&self, plan: &Plan, format: NumFormat) -> (f64, f64) {
+        let bytes =
+            |width| (self.model.vocab * width) as f64 * fmt_bytes(format) / f64::from(plan.tp);
+        (bytes(self.model.hidden), bytes(self.model.head_width))
+    }
+
+    fn draft_vocab_bytes(&self, plan: &Plan) -> f64 {
+        let (emb, head) = self.vocab_bytes(plan, plan.weight_format);
+        if self.model.tied { head } else { head + emb }
+    }
+
     /// Embedding (plus vision encoder) bytes per device, when this model holds them.
     pub(crate) fn embedding_bytes(&self, plan: &Plan) -> f64 {
         if !self.model.holds_embedding {
             return 0.0;
         }
-        #[allow(clippy::cast_precision_loss)]
-        let emb = (self.model.vocab * self.model.hidden) as f64 * fmt_bytes(plan.weight_format)
-            / f64::from(plan.tp);
-        emb + self.vision_bytes(plan)
+        self.vocab_bytes(plan, plan.weight_format).0 + self.vision_bytes(plan)
     }
 
     /// vLLM's vocab-parallel embedding reduces every input position. After the
@@ -1576,7 +1604,7 @@ impl<'a> CostModel<'a> {
             return Ok(0.0);
         }
         #[allow(clippy::cast_precision_loss)]
-        let (v, h) = (self.model.vocab as f64, self.model.hidden as f64);
+        let (v, h) = (self.model.vocab as f64, self.model.head_width as f64);
         let b = v * h * fmt_bytes(format) / f64::from(plan.tp);
         let mut t_read = 0.0;
         let imc = self.mv.m.cost_kind == CostKind::InMemoryCompute;
@@ -1723,7 +1751,7 @@ impl<'a> CostModel<'a> {
         } else {
             0.0
         };
-        let h = self.model.hidden as f64;
+        let h = self.model.head_width as f64;
         let bytes = v * h * fmt_bytes(plan.weight_format) / f64::from(plan.tp);
         let max_tok = load.max_tok;
         let flops = 2.0 * max_tok * v * h / f64::from(plan.tp);
@@ -1975,9 +2003,7 @@ impl<'a> CostModel<'a> {
         } else {
             plan.weight_format
         };
-        #[allow(clippy::cast_precision_loss)]
-        let emb = (self.model.vocab * self.model.hidden) as f64 * fmt_bytes(vocab_format)
-            / f64::from(plan.tp);
+        let (emb, head) = self.vocab_bytes(plan, vocab_format);
         let mut idx = 0usize;
         for (s, &n) in sizes.iter().enumerate() {
             let mut total = 0.0;
@@ -2037,7 +2063,7 @@ impl<'a> CostModel<'a> {
                 };
                 if self.model.holds_head && !self.tied_shared(plan) {
                     for (tier, f) in self.fractions(plan, "lm_head", None) {
-                        stage_cap[self.mv.tier_idx(tier).expect("validated tier")] += emb * f;
+                        stage_cap[self.mv.tier_idx(tier).expect("validated tier")] += head * f;
                     }
                 }
                 for (ti, bytes) in self.drafter_capacity_adds(plan, state)? {
@@ -2445,6 +2471,7 @@ mod tests {
             draft: None,
             vocab: 1,
             hidden: 1,
+            head_width: 1,
             tied: true,
             outer_norms: 0,
             holds_embedding: false,

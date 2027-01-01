@@ -1,0 +1,19 @@
+{"start": 2, "split": "fit", "system": {"gpu": "Apple M4 Pro", "cores": 20, "count": 1, "memory": 51539607552, "metal": "spdisplays_metal4", "python": "3.12.13", "macos": "27.2.1", "build": "26B131", "mlx": "0.32.5", "mlx_lm": "0.32.3.dev12+g4cfc64784"}, "weights": "6df85b39330e5a425ee36253d0f894e4387e4f0a15b9c53cb467d668e6b3a841", "utc": "2026-12-26T10:45:01+00:00"}
+{"block": 0, "batch": 6, "length": 640, "steps": 64, "capacity": 768, "ns": 1165858625}
+{"block": 0, "batch": 10, "length": 640, "steps": 64, "capacity": 768, "ns": 1457394833}
+{"block": 0, "batch": 6, "length": 384, "steps": 64, "capacity": 512, "ns": 1181837125}
+{"block": 0, "batch": 10, "length": 128, "steps": 64, "capacity": 256, "ns": 1590281416}
+{"block": 0, "batch": 6, "length": 128, "steps": 64, "capacity": 256, "ns": 1211391916}
+{"block": 0, "batch": 10, "length": 384, "steps": 64, "capacity": 512, "ns": 1601202833}
+{"block": 1, "batch": 10, "length": 384, "steps": 64, "capacity": 512, "ns": 1563258125}
+{"block": 1, "batch": 6, "length": 128, "steps": 64, "capacity": 256, "ns": 1302021375}
+{"block": 1, "batch": 10, "length": 640, "steps": 64, "capacity": 768, "ns": 1480712125}
+{"block": 1, "batch": 10, "length": 128, "steps": 64, "capacity": 256, "ns": 1469627750}
+{"block": 1, "batch": 6, "length": 384, "steps": 64, "capacity": 512, "ns": 1145738500}
+{"block": 1, "batch": 6, "length": 640, "steps": 64, "capacity": 768, "ns": 1342701833}
+{"block": 2, "batch": 10, "length": 640, "steps": 64, "capacity": 768, "ns": 1448799125}
+{"block": 2, "batch": 10, "length": 384, "steps": 64, "capacity": 512, "ns": 1457171875}
+{"block": 2, "batch": 6, "length": 128, "steps": 64, "capacity": 256, "ns": 1118815792}
+{"block": 2, "batch": 10, "length": 128, "steps": 64, "capacity": 256, "ns": 1645433042}
+{"block": 2, "batch": 6, "length": 640, "steps": 64, "capacity": 768, "ns": 1171240667}
+{"block": 2, "batch": 6, "length": 384, "steps": 64, "capacity": 512, "ns": 1455870875}

@@ -1,0 +1,59 @@
+# Recompute the fields with python experiments/gtx1080ti_fp32/replay.py
+schema: machine-v1
+name: gtx1080ti-fp32-1
+description: "One NVIDIA GeForce GTX 1080 Ti. Resident FP32 projections and grouped-query attention."
+cost_kind: layerwise
+device_count: 1
+device:
+  paths:
+    - id: local
+      read_bytes_per_s: 364104690324
+      source:
+        ref: >-
+          experiments/gtx1080ti_fp32/fit-{0,1,2}.json, read_512 and replay.py.
+          Read 512 MiB once per operation, write one partial sum per warp.
+          Median of three independent session medians, counting input bytes.
+        confidence: measured
+  tiers:
+    - name: vram
+      kind: gddr
+      path: local
+      capacity_bytes: 11705712640
+      kv_formats: [fp32]
+      uses: [weights, kv, scratch]
+      source:
+        ref: >-
+          experiments/gtx1080ti_fp32/fit-{0,1,2}.json, device.total_bytes and
+          device.physical_bytes. Minimum CUDA total before workspace across
+          fresh contexts. Minimum free at capture was 11556618240 bytes.
+        confidence: measured
+  compute:
+    peak_flops_per_s: {fp32: 10488371694035}
+    efficiency: {decode: 0.18951428, prefill: 0.83335733, attention: 0.03284333}
+    source:
+      ref: >-
+        experiments/gtx1080ti_fp32/fit-{0,1,2}.json, capture.py and replay.py.
+        The reference is the measured rate of a 4096-square FP32 SGEMM.
+        Divide the measured rates of four projections at 16 decode rows,
+        four at 256 prefill rows and grouped-query attention at 16 requests
+        with 512 positions by that reference. Each uses its own timing.
+      confidence: measured
+topology:
+  - level: node
+    devices: 1
+    bytes_per_s: 0
+    hop_ns: 0
+    source:
+      ref: >-
+        experiments/gtx1080ti_fp32/fit-{0,1,2}.json,
+        device.devices. One visible CUDA device, no inter-device hop.
+      confidence: measured
+capabilities:
+  hal_level: 0
+  decode_from_host: false
+source:
+  ref: >-
+    experiments/gtx1080ti_fp32/fit-{0,1,2}.json, device and sources.
+    Single GTX 1080 Ti running the resident CUDA workloads in capture.py.
+    The scope excludes host traffic, offload and quantized weights.
+  confidence: measured

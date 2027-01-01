@@ -18,6 +18,22 @@ H100 = "h100x8-nvlink"
 SRC = public.Source("https://example.org/run", "open-benchmark", "2026-01-01", "raw-file")
 
 
+def test_calibration_on_unified_memory_preserves_mixed_tier_selection() -> None:
+    for name, expected in (
+        ("m4-pro-20-bf16", "unified"),
+        ("gh200", "hbm"),
+        ("corsair-1card", "sram"),
+    ):
+        spec = machine.load(ROOT / "machines" / f"{name}.yaml").data
+        assert public.space(spec, ()).tier == expected
+
+    spec = machine.load(ROOT / "machines/m4-pro-20-bf16.yaml").data
+    (tier,) = spec["device"]["tiers"]
+    tier["uses"] = ["kv"]
+    with pytest.raises(ValueError, match="no fast weight tier"):
+        public.space(spec, ())
+
+
 def _point(i: int, **kw: object) -> public.Point:
     base = public.Point(
         id=f"p{i}", source=SRC, engine="vllm", model="llama-3.1-8b", machine=H100, tp=1,
@@ -362,7 +378,7 @@ def test_qwen3_2xh100_guide_commands(capsys: pytest.CaptureFixture[str], tmp_pat
     out = capsys.readouterr().out
     assert "4% on held-out benchmark runs, 8% on a held-out model" in out
     assert "split: tp=2 dp=1 pp=1 ep=False groups=1" in out
-    assert "16.343 ms/token" in out
+    assert "16.225 ms/token" in out
     assert "tp=1 dp=2 pp=1 ep=True groups=1: 1.038x" in out
     launch_path = tmp_path / "qwen3-2xh100.vllm.json"
     launch = serve.load(launch_path)

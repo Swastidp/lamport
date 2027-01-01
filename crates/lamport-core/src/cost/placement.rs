@@ -15,8 +15,12 @@
 //! feasible set, so averaging continuous tier fractions per `(layer_type, mask)` reduces `N·np`
 //! binaries to `≤ 2^np` integer subset counts with identical optimal value. When the latency and
 //! count constraints permit, LPs suffice to determine the same time and canonical counts.
-//! Otherwise use the full lexicographic solve (decision 0017). `Mode::Engine` solves the exact per-stage
-//! MILP directly.
+//! Otherwise use the full lexicographic solve (decision 0017). `Mode::Engine` groups identical
+//! layers the same way to fix their whole-layer tiers, then solves the per-stage MILP with
+//! those fixed and its symmetric copies removed (`engine_counts`, #365).
+
+mod cache;
+pub use cache::clear_stage_cache;
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::{Bound, RangeBounds};
@@ -44,6 +48,10 @@ const CANON_RANK_US: f64 = 1e-3;
 /// Canonical objective: relative premium per layer of distance from the stage's last layer, so
 /// among otherwise equal choices the later layer spills first.
 const CANON_POS: f64 = 1e-7;
+/// Near-tied grouped choices solved per layer before the stage keeps the per-layer MILP.
+const MAX_NEAR_TIES: usize = 7;
+/// Relative difference in canonical cost below which two fixed choices count as tied.
+const TIE_US: f64 = 1e-12;
 /// Relative and absolute slack (microseconds) on the time optimum in the MILP that chooses the
 /// canonical integer columns: solver feasibility noise only.
 const CANON_REL_SLACK: f64 = 1e-9;
@@ -161,6 +169,9 @@ pub(crate) fn div_down(a: f64, b: f64) -> f64 {
     q
 }
 
+/// Column, solver coefficient and the endpoints enclosing its exact value.
+type LpEntry = (usize, f64, f64, f64);
+
 /// Recorded LP matrix and bounds used to compute a Neumaier-Shcherbina (2004) certified
 /// dual lower bound in directed-rounded IEEE-754 arithmetic.
 struct LpRecord {
@@ -170,8 +181,7 @@ struct LpRecord {
     unbounded_rows: Vec<(usize, Vec<usize>)>,
     row_lo: Vec<f64>,
     row_hi: Vec<f64>,
-    /// Per-row entries `(col_idx, a_lo, a_hi)` enclosing the exact aggregated coefficient.
-    row_entries: Vec<Vec<(usize, f64, f64)>>,
+    row_entries: Vec<Vec<LpEntry>>,
 }
 
 impl LpRecord {
@@ -196,9 +206,9 @@ impl LpRecord {
         idx
     }
 
-    fn add_row(&mut self, lo: f64, hi: f64, entries: Vec<(usize, f64, f64)>) {
+    fn add_row(&mut self, lo: f64, hi: f64, entries: Vec<LpEntry>) {
         let r_idx = self.row_lo.len();
-        for &(col, a_lo, a_hi) in &entries {
+        for &(col, _, a_lo, a_hi) in &entries {
             if self.col_ub[col].is_infinite() {
                 debug_assert!(
                     (a_lo - 1.0).abs() == 0.0 && (a_hi - 1.0).abs() == 0.0,
@@ -212,6 +222,25 @@ impl LpRecord {
         self.row_lo.push(lo);
         self.row_hi.push(hi);
         self.row_entries.push(entries);
+    }
+
+    // Build the solver input from the same rows used to identify and certify
+    // this relaxation. A hit needs neither a second matrix nor a solver.
+    fn problem(&self) -> RowProblem {
+        let mut pb = RowProblem::default();
+        let cols: Vec<_> = self
+            .col_cost
+            .iter()
+            .zip(&self.col_ub)
+            .map(|(&cost, &hi)| pb.add_column(cost, 0.0..=hi))
+            .collect();
+        for (i, entries) in self.row_entries.iter().enumerate() {
+            pb.add_row(
+                self.row_lo[i]..=self.row_hi[i],
+                entries.iter().map(|&(j, a, _, _)| (cols[j], a)),
+            );
+        }
+        pb
     }
 
     /// Compute a mathematically certified lower bound on `min c^T x` over every feasible
@@ -291,11 +320,11 @@ impl LpRecord {
                 continue;
             }
             if yi > 0.0 {
-                for &(j, _, a_hi) in entries {
+                for &(j, _, _, a_hi) in entries {
                     aty_up[j] = add_up(aty_up[j], mul_up(a_hi, yi));
                 }
             } else {
-                for &(j, a_lo, _) in entries {
+                for &(j, _, a_lo, _) in entries {
                     aty_up[j] = add_up(aty_up[j], mul_up(a_lo, yi));
                 }
             }
@@ -376,6 +405,27 @@ pub(crate) struct StageSolution {
 }
 
 /// Outcome of the subset-aggregated `Mode::Hal` per-stage solver.
+/// Whole-layer choices fixed in the per-layer Engine MILP (#365): per layer of the stage, its
+/// weights and expert tiers; and the head, embedding and drafter tiers when present.
+struct EngineFix {
+    layers: Vec<(usize, usize)>,
+    head: Option<usize>,
+    emb: Option<usize>,
+    draft: Option<usize>,
+    /// The grouped time MILP's relative gap (#416).
+    gap: f64,
+}
+
+/// Outcome of the grouped Engine model.
+enum EngineCounts {
+    /// The grouped time optimum's integer choice, with any other whose canonical cost is close
+    /// enough that the per-layer position premium could prefer it (best first).
+    Fixed(Vec<EngineFix>),
+    Infeasible,
+    /// More than five paths: solve the per-layer MILP directly.
+    Fallback,
+}
+
 enum AggregatedSolve {
     /// Solved (either feasible `Some(sol)` or proven infeasible `None`).
     Solved(Option<StageSolution>),
@@ -754,7 +804,6 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
         let mv = &self.cm.mv;
         let nt = self.tiers.len();
         let np = mv.num_paths();
-        let mut pb = RowProblem::default();
 
         let active: Vec<(usize, f64)> = key
             .counts
@@ -768,78 +817,47 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
         let mut rec = LpRecord::new(est_cols, est_rows);
 
         let mut x = Vec::with_capacity(nk * 3 * nt);
-        let mut x_idx = Vec::with_capacity(nk * 3 * nt);
         for _ in 0..nk {
             for c in 0..3 {
                 for t in 0..nt {
-                    let hi = self.tier_hi[t][c];
-                    x.push(pb.add_column(0.0, 0.0..=hi));
-                    x_idx.push(rec.add_col(0.0, hi));
+                    x.push(rec.add_col(0.0, self.tier_hi[t][c]));
                 }
             }
         }
-        let mut z = Vec::with_capacity(nk);
-        let mut z_idx = Vec::with_capacity(nk);
-        for &(_, cnt) in &active {
-            z.push(pb.add_column(cnt, 0.0..));
-            z_idx.push(rec.add_col(cnt, f64::INFINITY));
-        }
-        let mut u = Vec::with_capacity(nk * np);
-        let mut u_idx = Vec::with_capacity(nk * np);
-        for _ in 0..nk * np {
-            u.push(pb.add_column(0.0, 0.0..=1.0));
-            u_idx.push(rec.add_col(0.0, 1.0));
-        }
+        let z: Vec<_> = active
+            .iter()
+            .map(|&(_, cnt)| rec.add_col(cnt, f64::INFINITY))
+            .collect();
+        let u: Vec<_> = (0..nk * np).map(|_| rec.add_col(0.0, 1.0)).collect();
         let mut xh = Vec::with_capacity(if key.has_head { nt } else { 0 });
-        let mut xh_idx = Vec::with_capacity(if key.has_head { nt } else { 0 });
         if key.has_head {
-            for t in 0..nt {
-                let hi = self.weight_hi[t];
-                xh.push(pb.add_column(0.0, 0.0..=hi));
-                xh_idx.push(rec.add_col(0.0, hi));
+            for &hi in &self.weight_hi {
+                xh.push(rec.add_col(0.0, hi));
             }
         }
-        let zh = key.has_head.then(|| {
-            let col = pb.add_column(1.0, 0.0..);
-            let idx = rec.add_col(1.0, f64::INFINITY);
-            (col, idx)
-        });
+        let zh = key.has_head.then(|| rec.add_col(1.0, f64::INFINITY));
         let mut xe = Vec::with_capacity(if key.has_emb { nt } else { 0 });
-        let mut xe_idx = Vec::with_capacity(if key.has_emb { nt } else { 0 });
         if key.has_emb {
-            for t in 0..nt {
-                let hi = self.weight_hi[t];
-                xe.push(pb.add_column(0.0, 0.0..=hi));
-                xe_idx.push(rec.add_col(0.0, hi));
+            for &hi in &self.weight_hi {
+                xe.push(rec.add_col(0.0, hi));
             }
         }
         let xi = |k: usize, c: usize, t: usize| x[(k * 3 + c) * nt + t];
-        let xri = |k: usize, c: usize, t: usize| x_idx[(k * 3 + c) * nt + t];
+        let entry = |col: usize, v: f64| (col, v, v, v);
 
-        let mut row = Vec::with_capacity(3 * nt + 2);
         for (k, &(tid, _)) in active.iter().enumerate() {
             let lt = &self.type_terms[tid];
             for c in 0..3 {
-                row.clear();
-                let mut rec_row = Vec::with_capacity(nt);
-                for t in 0..nt {
-                    row.push((xi(k, c, t), 1.0));
-                    rec_row.push((xri(k, c, t), 1.0, 1.0));
-                }
-                pb.add_row(1.0..=1.0, &row);
+                let rec_row = (0..nt).map(|t| entry(xi(k, c, t), 1.0)).collect();
                 rec.add_row(1.0, 1.0, rec_row);
             }
             let comp_rhs = lt.t_comp * US;
-            pb.add_row(comp_rhs.., [(z[k], 1.0)]);
-            rec.add_row(comp_rhs, f64::INFINITY, vec![(z_idx[k], 1.0, 1.0)]);
+            rec.add_row(comp_rhs, f64::INFINITY, vec![entry(z[k], 1.0)]);
             for pi in 0..np {
                 let lat = self.path_lat_us[pi];
-                row.clear();
-                row.push((z[k], 1.0));
-                row.push((u[k * np + pi], -lat));
                 let mut rec_row = Vec::with_capacity(3 * nt + 2);
-                rec_row.push((z_idx[k], 1.0, 1.0));
-                rec_row.push((u_idx[k * np + pi], -lat, -lat));
+                rec_row.push(entry(z[k], 1.0));
+                rec_row.push(entry(u[k * np + pi], -lat));
                 for t in 0..nt {
                     if self.tier_path[t] != pi {
                         continue;
@@ -847,77 +865,52 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
                     for c in 0..3 {
                         let coef = lt.read[c] * self.tier_read_cost[t][c] * US;
                         if coef != 0.0 {
-                            row.push((xi(k, c, t), -coef));
-                            rec_row.push((xri(k, c, t), -coef, -coef));
-                            pb.add_row(0.0.., [(u[k * np + pi], 1.0), (xi(k, c, t), -1.0)]);
+                            rec_row.push(entry(xi(k, c, t), -coef));
                             rec.add_row(
                                 0.0,
                                 f64::INFINITY,
-                                vec![(u_idx[k * np + pi], 1.0, 1.0), (xri(k, c, t), -1.0, -1.0)],
+                                vec![entry(u[k * np + pi], 1.0), entry(xi(k, c, t), -1.0)],
                             );
                         }
                     }
                 }
-                pb.add_row(0.0.., &row);
                 rec.add_row(0.0, f64::INFINITY, rec_row);
             }
             for (ni, &k_us) in self.node_k_us.iter().enumerate() {
                 if self.node_tiers[ni].is_empty() {
                     continue;
                 }
-                row.clear();
-                row.push((z[k], 1.0));
                 let mut rec_row = Vec::with_capacity(3 * self.node_tiers[ni].len() + 1);
-                rec_row.push((z_idx[k], 1.0, 1.0));
+                rec_row.push(entry(z[k], 1.0));
                 for &t in &self.node_tiers[ni] {
                     for c in 0..3 {
                         let coef = -lt.read[c] * k_us;
-                        row.push((xi(k, c, t), coef));
-                        rec_row.push((xri(k, c, t), coef, coef));
+                        rec_row.push(entry(xi(k, c, t), coef));
                     }
                 }
-                pb.add_row(0.0.., &row);
                 rec.add_row(0.0, f64::INFINITY, rec_row);
             }
         }
         if key.has_head {
-            let (zh_col, zh_ridx) = zh.expect("has_head");
-            row.clear();
-            let mut rec_row = Vec::with_capacity(nt);
-            for (t, &c) in xh.iter().enumerate() {
-                row.push((c, 1.0));
-                rec_row.push((xh_idx[t], 1.0, 1.0));
-            }
-            pb.add_row(1.0..=1.0, &row);
+            let zh_col = zh.expect("has_head");
+            let rec_row = xh.iter().map(|&j| entry(j, 1.0)).collect();
             rec.add_row(1.0, 1.0, rec_row);
             let head_comp_rhs = self.head_comp * US;
-            pb.add_row(head_comp_rhs.., [(zh_col, 1.0)]);
-            rec.add_row(head_comp_rhs, f64::INFINITY, vec![(zh_ridx, 1.0, 1.0)]);
-            row.clear();
-            row.push((zh_col, 1.0));
+            rec.add_row(head_comp_rhs, f64::INFINITY, vec![entry(zh_col, 1.0)]);
             let mut rec_row = Vec::with_capacity(nt + 1);
-            rec_row.push((zh_ridx, 1.0, 1.0));
+            rec_row.push(entry(zh_col, 1.0));
             for (t, &c) in xh.iter().enumerate() {
                 let coef = -self.head_bytes * self.tier_read_cost[t][0] * US;
-                row.push((c, coef));
-                rec_row.push((xh_idx[t], coef, coef));
+                rec_row.push(entry(c, coef));
             }
-            pb.add_row(0.0.., &row);
             rec.add_row(0.0, f64::INFINITY, rec_row);
         }
         if key.has_emb {
-            row.clear();
-            let mut rec_row = Vec::with_capacity(nt);
-            for (t, &c) in xe.iter().enumerate() {
-                row.push((c, 1.0));
-                rec_row.push((xe_idx[t], 1.0, 1.0));
-            }
-            pb.add_row(1.0..=1.0, &row);
+            let rec_row = xe.iter().map(|&j| entry(j, 1.0)).collect();
             rec.add_row(1.0, 1.0, rec_row);
         }
         for t in 0..nt {
             let limit = self.tier_limits[t];
-            row.clear();
             let mut rec_row = Vec::with_capacity(nk * 3 + 2);
             for (k, &(tid, cnt)) in active.iter().enumerate() {
                 let lt = &self.type_terms[tid];
@@ -927,9 +920,9 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
                     let per_layer = lt.stored[c] / limit;
                     let v = cnt * per_layer;
                     if v != 0.0 {
-                        row.push((xi(k, c, t), v));
                         rec_row.push((
-                            xri(k, c, t),
+                            xi(k, c, t),
+                            v,
                             mul_down(cnt, per_layer),
                             mul_up(cnt, per_layer),
                         ));
@@ -938,23 +931,15 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
             }
             if key.has_head {
                 let h_coef = self.head_bytes / limit;
-                row.push((xh[t], h_coef));
-                rec_row.push((xh_idx[t], h_coef, h_coef));
+                rec_row.push(entry(xh[t], h_coef));
             }
             if key.has_emb && !self.tied_shared {
                 let e_coef = self.emb_bytes / limit;
-                row.push((xe[t], e_coef));
-                rec_row.push((xe_idx[t], e_coef, e_coef));
+                rec_row.push(entry(xe[t], e_coef));
             }
-            pb.add_row(..=CAP_RHS, &row);
             rec.add_row(f64::NEG_INFINITY, CAP_RHS, rec_row);
         }
-        let Some((dual_rows, raw_obj)) = solve_lp_with_duals(&pb)? else {
-            return Ok(None);
-        };
-        let certified = rec.certify_dual_lower_bound(&dual_rows);
-        // Never exceed either the certified dual bound or HiGHS's primal objective.
-        Ok(Some(certified.min(raw_obj.max(0.0))))
+        cache::bound(&rec)
     }
 
     /// Stage-decomposed continuous LP relaxation for `sizes`, returning per-stage lower-bound
@@ -1480,19 +1465,16 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
         };
 
         let (milp, all_mask_cols, xh_base, xe_base, xd_base, _) = build_pb();
-        // The LP-only full-mask path has no branch and bound, so its gap is 0 (#416).
-        let (xs, obj_us, gap) = if let Some(floors) = type_infos
+        let floors = type_infos
             .iter()
             .map(|t| self.mask_time_floor(t))
-            .collect::<Option<Vec<_>>>()
-            && let Ok(Some((xs, obj))) = solve_mask_counts(&milp, &all_mask_cols, &floors)
-        {
-            (xs, obj, 0.0)
-        } else {
-            let Some(result) = solve_canonical(&milp, None)? else {
-                return Ok(AggregatedSolve::Solved(None));
-            };
-            result
+            .collect::<Option<Vec<_>>>();
+        let Some((xs, obj_us, gap)) = cache::point(
+            &milp,
+            floors.as_deref().map(|v| (all_mask_cols.as_slice(), v)),
+        )?
+        else {
+            return Ok(AggregatedSolve::Solved(None));
         };
 
         // Reconstruct per-type layer lists in canonical order (decision 0017): groups that use
@@ -1622,17 +1604,31 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
 
     /// Standard per-stage exact MILP (used for `Mode::Engine` and as fallback for `Mode::Hal`
     /// when a machine has more than 5 latency paths).
-    #[allow(
-        clippy::too_many_lines,
-        clippy::needless_range_loop,
-        clippy::cast_precision_loss
-    )]
     fn solve_stage_milp_standard(
         &self,
         slice: &[usize],
         has_emb: bool,
         has_head: bool,
+        fix: Option<&EngineFix>,
     ) -> Result<Option<StageSolution>, CostError> {
+        Ok(self
+            .solve_stage_canon(slice, has_emb, has_head, fix)?
+            .map(|(sol, _)| sol))
+    }
+
+    /// The per-layer stage MILP, with its canonical cost (premium included).
+    #[allow(
+        clippy::too_many_lines,
+        clippy::needless_range_loop,
+        clippy::cast_precision_loss
+    )]
+    fn solve_stage_canon(
+        &self,
+        slice: &[usize],
+        has_emb: bool,
+        has_head: bool,
+        fix: Option<&EngineFix>,
+    ) -> Result<Option<(StageSolution, f64)>, CostError> {
         let mv = &self.cm.mv;
         let (nl, nt, np) = (slice.len(), self.tiers.len(), mv.num_paths());
         let engine = self.mode == Mode::Engine;
@@ -1870,9 +1866,53 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
             pb.add_row(..=CAP_RHS, &row);
         }
 
-        let Some((xs, obj_us, gap)) = solve_canonical(&pb, None)? else {
+        if let Some(f) = fix {
+            for (l, &(tw, te)) in f.layers.iter().enumerate() {
+                for t in 0..nt {
+                    pb.fix_column(xi(l, 0, t), f64::from(u8::from(t == tw)));
+                    pb.fix_column(xi(l, 1, t), f64::from(u8::from(t == te)));
+                }
+            }
+            // Layers of one type with the same fixed tiers are interchangeable: any permutation
+            // of their paths and KV shares keeps every time and capacity row. The position
+            // premium (1 + CANON_POS * from_end) is larger for earlier layers, so the canonical
+            // optimum lists them in nondecreasing base canonical cost (rearrangement). These rows
+            // keep that optimum and drop its symmetric copies.
+            let cost_row = |l: usize, sign: f64, row: &mut Vec<(usize, f64)>| {
+                let read = self.type_terms[slice[l]].read[2];
+                for t in 0..nt {
+                    row.push((xi(l, 2, t), sign * self.canonical_weight(read, 2, t, 0)));
+                }
+                for pi in 0..np {
+                    row.push((u[l * np + pi], sign * CANON_RANK_US));
+                }
+            };
+            let mut last: Vec<Option<(usize, usize, usize)>> = vec![None; self.type_terms.len()];
+            for (l, &(tw, te)) in f.layers.iter().enumerate() {
+                let tid = slice[l];
+                if let Some((m, mw, me)) = last[tid]
+                    && (mw, me) == (tw, te)
+                {
+                    row.clear();
+                    cost_row(l, 1.0, &mut row);
+                    cost_row(m, -1.0, &mut row);
+                    pb.add_symmetry_row(0.0.., &row);
+                }
+                last[tid] = Some((l, tw, te));
+            }
+            for (cols, tier) in [(&xh, f.head), (&xe, f.emb), (&xd, f.draft)] {
+                if let Some(tier) = tier {
+                    for (t, &col) in cols.iter().enumerate() {
+                        pb.fix_column(col, f64::from(u8::from(t == tier)));
+                    }
+                }
+            }
+        }
+        let Some((xs, obj_us, gap)) = cache::point(&pb, None)? else {
             return Ok(None);
         };
+        let canon: f64 = pb.canon.iter().zip(&xs).map(|(c, v)| c * v).sum();
+        let gap = fix.map_or(gap, |f| gap.max(f.gap));
         let order = if engine {
             self.engine_order(slice, &xs, &u)
         } else {
@@ -1892,14 +1932,17 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
             None
         };
         let draft = has_draft.then(|| self.to_fractions(&xs[xd_base..xd_base + nt]));
-        Ok(Some(StageSolution {
-            layers,
-            head,
-            emb,
-            draft,
-            obj_us,
-            gap,
-        }))
+        Ok(Some((
+            StageSolution {
+                layers,
+                head,
+                emb,
+                draft,
+                obj_us,
+                gap,
+            },
+            canon,
+        )))
     }
 
     fn solve_stage_milp(
@@ -1914,7 +1957,468 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
         {
             return Ok(res);
         }
-        self.solve_stage_milp_standard(slice, has_emb, has_head)
+        if self.mode == Mode::Engine && !engine_counts_off() {
+            return match self.engine_counts(slice, has_emb, has_head)? {
+                EngineCounts::Fixed(fixes) => {
+                    self.solve_engine_fixes(slice, has_emb, has_head, &fixes)
+                }
+                EngineCounts::Infeasible => Ok(None),
+                EngineCounts::Fallback => {
+                    self.solve_stage_milp_standard(slice, has_emb, has_head, None)
+                }
+            };
+        }
+        self.solve_stage_milp_standard(slice, has_emb, has_head, None)
+    }
+
+    /// Engine mode with identical layers grouped (#365). The per-layer MILP has one binary per
+    /// layer, class and tier, so identical layers make it highly symmetric. Here a layer type
+    /// gets one integer count per whole-layer choice `(weights tier, expert tier, paths)`, with
+    /// its KV cache shares summed over the group. The time rows are convex in the shares, so
+    /// spreading a group's KV evenly is as fast as any split, and the grouped time optimum is
+    /// the per-layer one. The canonical pass picks among equal times by the same weights,
+    /// without the per-layer position premium. The chosen groups are then laid out in the order
+    /// the per-layer symmetry rows enforce (weights and expert tier, then fewer paths first),
+    /// and the per-layer MILP, with every integer fixed, gives the exact canonical vertex.
+    #[allow(clippy::too_many_lines, clippy::cast_precision_loss)]
+    fn engine_counts(
+        &self,
+        slice: &[usize],
+        has_emb: bool,
+        has_head: bool,
+    ) -> Result<EngineCounts, CostError> {
+        let (nt, np) = (self.tiers.len(), self.cm.mv.num_paths());
+        if np > 5 {
+            return Ok(EngineCounts::Fallback);
+        }
+        let n_types = self.type_terms.len();
+        let mut counts = vec![0usize; n_types];
+        for &tid in slice {
+            counts[tid] += 1;
+        }
+        // With several layer types, the per-layer position premium can break a tie between
+        // types (which type's layers get the fast tier) that counts per type cannot see, so
+        // the grouped choice could differ from the per-layer canonical one.
+        if counts.iter().filter(|&&c| c > 0).count() > 1 {
+            return Ok(EngineCounts::Fallback);
+        }
+        // A class neither stored nor read sits on the first tier that allows it: only the
+        // canonical rank prices it, so the per-layer MILP picks that tier too.
+        let choices = |tid: usize, c: usize| -> Vec<usize> {
+            let lt = &self.type_terms[tid];
+            let ok = (0..nt).filter(move |&t| self.tier_hi[t][c] > 0.0);
+            if lt.stored[c] == 0.0 && lt.read[c] == 0.0 {
+                ok.take(1).collect()
+            } else {
+                ok.collect()
+            }
+        };
+        let coef = |tid: usize, c: usize, t: usize| {
+            self.type_terms[tid].read[c] * self.tier_read_cost[t][c] * US
+        };
+        let mut pb = Milp::default();
+        let mut cap: Vec<Vec<(usize, f64)>> = vec![Vec::new(); nt];
+        // (type, weights tier, expert tier, count column)
+        let mut groups: Vec<(usize, usize, usize, usize)> = Vec::new();
+        let mut row = Vec::with_capacity(3 * nt + 4);
+        for (tid, &cnt) in counts.iter().enumerate() {
+            if cnt == 0 {
+                continue;
+            }
+            let lt = &self.type_terms[tid];
+            let cnt_f = cnt as f64;
+            let kv_tiers = choices(tid, 2);
+            let mut sum = Vec::new();
+            for &tw in &choices(tid, 0) {
+                for &te in &choices(tid, 1) {
+                    let mut forced = 0u32;
+                    for (c, t) in [(0, tw), (1, te)] {
+                        if coef(tid, c, t) != 0.0 {
+                            forced |= 1 << self.tier_path[t];
+                        }
+                    }
+                    for mask in 0..(1u32 << np) {
+                        if mask & forced != forced {
+                            continue;
+                        }
+                        let kv: Vec<usize> = kv_tiers
+                            .iter()
+                            .copied()
+                            .filter(|&t| {
+                                coef(tid, 2, t) == 0.0 || mask >> self.tier_path[t] & 1 == 1
+                            })
+                            .collect();
+                        if kv.is_empty() {
+                            continue;
+                        }
+                        let m = pb.add_column_with_integrality(0.0, 0.0..=cnt_f, true);
+                        pb.set_canon(
+                            m,
+                            self.canonical_weight(lt.read[0], 0, tw, 0)
+                                + self.canonical_weight(lt.read[1], 1, te, 0)
+                                + CANON_RANK_US * f64::from(mask.count_ones()),
+                        );
+                        sum.push((m, 1.0));
+                        let z = pb.add_column(1.0, 0.0..);
+                        let kv_cols: Vec<(usize, usize)> = kv
+                            .iter()
+                            .map(|&t| {
+                                let col = pb.add_column(0.0, 0.0..=cnt_f);
+                                pb.set_canon(col, self.canonical_weight(lt.read[2], 2, t, 0));
+                                (t, col)
+                            })
+                            .collect();
+                        groups.push((tid, tw, te, m));
+                        row.clear();
+                        row.push((m, -1.0));
+                        row.extend(kv_cols.iter().map(|&(_, col)| (col, 1.0)));
+                        pb.add_row(0.0..=0.0, &row);
+                        pb.add_row(0.0.., [(z, 1.0), (m, -(lt.t_comp * US))]);
+                        for pi in 0..np {
+                            row.clear();
+                            row.push((z, 1.0));
+                            let mut on_m = 0.0;
+                            if mask >> pi & 1 == 1 {
+                                on_m += self.path_lat_us[pi];
+                            }
+                            for (c, t) in [(0, tw), (1, te)] {
+                                if self.tier_path[t] == pi {
+                                    on_m += coef(tid, c, t);
+                                }
+                            }
+                            if on_m != 0.0 {
+                                row.push((m, -on_m));
+                            }
+                            for &(t, col) in &kv_cols {
+                                if self.tier_path[t] == pi && coef(tid, 2, t) != 0.0 {
+                                    row.push((col, -coef(tid, 2, t)));
+                                }
+                            }
+                            if row.len() > 1 {
+                                pb.add_row(0.0.., &row);
+                            }
+                        }
+                        for (ni, &k_us) in self.node_k_us.iter().enumerate() {
+                            let tiers = &self.node_tiers[ni];
+                            if tiers.is_empty() {
+                                continue;
+                            }
+                            row.clear();
+                            row.push((z, 1.0));
+                            let on_m: f64 = [(0, tw), (1, te)]
+                                .iter()
+                                .filter(|(_, t)| tiers.contains(t))
+                                .map(|&(c, _)| lt.read[c] * k_us)
+                                .sum();
+                            if on_m != 0.0 {
+                                row.push((m, -on_m));
+                            }
+                            for &(t, col) in &kv_cols {
+                                if tiers.contains(&t) && lt.read[2] != 0.0 {
+                                    row.push((col, -lt.read[2] * k_us));
+                                }
+                            }
+                            if row.len() > 1 {
+                                pb.add_row(0.0.., &row);
+                            }
+                        }
+                        // One entry per column and row: weights and experts may share a tier.
+                        for t in [tw, te] {
+                            let stored: f64 = [(0, tw), (1, te)]
+                                .iter()
+                                .filter(|&&(_, tc)| tc == t)
+                                .map(|&(c, _)| lt.stored[c])
+                                .sum();
+                            if stored != 0.0 && !cap[t].iter().any(|&(col, _)| col == m) {
+                                cap[t].push((m, stored / self.tier_limits[t]));
+                            }
+                        }
+                        for &(t, col) in &kv_cols {
+                            if lt.stored[2] != 0.0 {
+                                cap[t].push((col, lt.stored[2] / self.tier_limits[t]));
+                            }
+                        }
+                    }
+                }
+            }
+            if sum.is_empty() {
+                return Ok(EngineCounts::Infeasible);
+            }
+            pb.add_row(cnt_f..=cnt_f, &sum);
+        }
+        let single = |pb: &mut Milp, hi: &dyn Fn(usize) -> f64, canon: &dyn Fn(usize) -> f64| {
+            (0..nt)
+                .map(|t| {
+                    let col = pb.add_column_with_integrality(0.0, 0.0..=hi(t), true);
+                    pb.set_canon(col, canon(t));
+                    col
+                })
+                .collect::<Vec<_>>()
+        };
+        let xh = if has_head {
+            single(&mut pb, &|t| self.weight_hi[t], &|t| {
+                self.canonical_weight(self.head_bytes, 0, t, 0)
+            })
+        } else {
+            Vec::new()
+        };
+        let need_xe = has_emb && !self.tied_shared;
+        let xe = if need_xe {
+            single(&mut pb, &|t| self.weight_hi[t], &|t| {
+                self.canonical_weight(0.0, 0, t, 0)
+            })
+        } else {
+            Vec::new()
+        };
+        let has_draft = has_head && self.drafter.is_some();
+        let xd = if has_draft {
+            let read = self
+                .drafter
+                .as_ref()
+                .map_or(0.0, |(dt, _)| dt.read.iter().sum());
+            single(
+                &mut pb,
+                &|t| self.weight_hi[t].min(self.tier_hi[t][2]),
+                &|t| self.canonical_weight(read, 0, t, 0),
+            )
+        } else {
+            Vec::new()
+        };
+        if has_head {
+            let zh = pb.add_column(1.0, 0.0..);
+            pb.add_row(1.0..=1.0, xh.iter().map(|&c| (c, 1.0)).collect::<Vec<_>>());
+            pb.add_row(self.head_comp * US.., [(zh, 1.0)]);
+            row.clear();
+            row.push((zh, 1.0));
+            for (t, &c) in xh.iter().enumerate() {
+                row.push((c, -self.head_bytes * self.tier_read_cost[t][0] * US));
+            }
+            pb.add_row(0.0.., &row);
+        }
+        if need_xe {
+            pb.add_row(1.0..=1.0, xe.iter().map(|&c| (c, 1.0)).collect::<Vec<_>>());
+        }
+        if let Some((dt, own_head)) = self.drafter.as_ref().filter(|_| has_draft) {
+            let zd = pb.add_column(1.0, 0.0..);
+            let k = self.spec_k;
+            pb.add_row(1.0..=1.0, xd.iter().map(|&c| (c, 1.0)).collect::<Vec<_>>());
+            let head_comp = if *own_head { 0.0 } else { self.head_comp };
+            pb.add_row(k * (dt.t_comp + head_comp) * US.., [(zd, 1.0)]);
+            for pi in 0..np {
+                row.clear();
+                row.push((zd, 1.0));
+                for t in 0..nt {
+                    if self.tier_path[t] != pi {
+                        continue;
+                    }
+                    let per: f64 = (0..3).map(|c| dt.read[c] * self.tier_read_cost[t][c]).sum();
+                    row.push((xd[t], -k * per * US));
+                    if !own_head {
+                        row.push((xh[t], -k * self.head_bytes * self.tier_read_cost[t][0] * US));
+                    }
+                }
+                pb.add_row(0.0.., &row);
+            }
+            for (ni, &k_us) in self.node_k_us.iter().enumerate() {
+                if self.node_tiers[ni].is_empty() {
+                    continue;
+                }
+                row.clear();
+                row.push((zd, 1.0));
+                for &t in &self.node_tiers[ni] {
+                    row.push((xd[t], -k * dt.read.iter().sum::<f64>() * k_us));
+                }
+                pb.add_row(0.0.., &row);
+            }
+        }
+        for (t, cap_row) in cap.iter_mut().enumerate() {
+            let limit = self.tier_limits[t];
+            if has_head {
+                cap_row.push((xh[t], self.head_bytes / limit));
+            }
+            if need_xe {
+                cap_row.push((xe[t], self.emb_bytes / limit));
+            }
+            if has_draft && let Some((dt, _)) = &self.drafter {
+                cap_row.push((xd[t], dt.stored.iter().sum::<f64>() / limit));
+            }
+            pb.add_row(..=CAP_RHS, &*cap_row);
+        }
+
+        let Some((xs, time_us, gap)) = cache::point(&pb, None)? else {
+            return Ok(EngineCounts::Infeasible);
+        };
+        let Some(found) =
+            Self::near_ties(&pb, &xs, time_us, &groups, [&xh, &xe, &xd], slice.len())?
+        else {
+            return Ok(EngineCounts::Fallback);
+        };
+        let mut fixes = Vec::with_capacity(found.len() + 1);
+        for (x, g) in std::iter::once((xs, gap)).chain(found) {
+            let tier_of = |cols: &[usize]| cols.iter().position(|&c| x[c] > 0.5);
+            // Lay the groups out per type in the order the per-layer symmetry rows enforce:
+            // nondecreasing `nt * weights tier + expert tier`.
+            let mut per_type: Vec<BTreeMap<usize, usize>> = vec![BTreeMap::new(); n_types];
+            for &(tid, tw, te, m) in &groups {
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let n = x[m].round() as usize;
+                *per_type[tid].entry(tw * nt + te).or_default() += n;
+            }
+            let mut queues: Vec<std::vec::IntoIter<(usize, usize)>> = per_type
+                .into_iter()
+                .map(|g| {
+                    g.into_iter()
+                        .flat_map(|(key, n)| std::iter::repeat_n((key / nt, key % nt), n))
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                })
+                .collect();
+            let mut layers = Vec::with_capacity(slice.len());
+            for &tid in slice {
+                let Some(choice) = queues[tid].next() else {
+                    return Err(CostError::Solver(
+                        "engine counts: counts do not cover the stage".into(),
+                    ));
+                };
+                layers.push(choice);
+            }
+            fixes.push(EngineFix {
+                layers,
+                head: if has_head { tier_of(&xh) } else { None },
+                emb: if need_xe { tier_of(&xe) } else { None },
+                draft: if has_draft { tier_of(&xd) } else { None },
+                gap: g,
+            });
+        }
+        Ok(EngineCounts::Fixed(fixes))
+    }
+
+    /// Solve the per-layer MILP with each candidate choice fixed and keep the lowest canonical
+    /// cost, premium included: the per-layer optimum is one of them ([`Self::near_ties`]). Two
+    /// candidates at the same cost, or one the fixed solve cannot place (a capacity row met
+    /// only within the solver's tolerance), leave the choice to the per-layer MILP.
+    fn solve_engine_fixes(
+        &self,
+        slice: &[usize],
+        has_emb: bool,
+        has_head: bool,
+        fixes: &[EngineFix],
+    ) -> Result<Option<StageSolution>, CostError> {
+        let reference = || self.solve_stage_milp_standard(slice, has_emb, has_head, None);
+        let mut best: Option<(f64, StageSolution)> = None;
+        let mut tied = false;
+        for f in fixes {
+            let (sol, canon) = match self.solve_stage_canon(slice, has_emb, has_head, Some(f)) {
+                Ok(Some(found)) => found,
+                Ok(None) | Err(CostError::Solver(_)) => return reference(),
+                Err(e) => return Err(e),
+            };
+            match &best {
+                Some((b, _)) if canon > *b + TIE_US * b.abs().max(1.0) => {}
+                Some((b, _)) if canon >= *b - TIE_US * b.abs().max(1.0) => tied = true,
+                _ => {
+                    tied = false;
+                    best = Some((canon, sol));
+                }
+            }
+        }
+        if tied {
+            return reference();
+        }
+        Ok(best.map(|(_, sol)| sol))
+    }
+
+    /// Other time-optimal integer choices of the grouped model whose canonical cost comes close
+    /// enough to the best that the per-layer position premium could prefer them (#479). The
+    /// grouped objective is the per-layer one without the premium `CANON_POS · from_end`, which
+    /// adds at most `CANON_POS · (layers + 1)` of any placement's cost, so a choice beyond that
+    /// margin never wins per layer. Each is found by a grouped MILP with time held at the
+    /// optimum, canonical cost within the margin and every earlier choice excluded, cheapest
+    /// first. `None` past [`MAX_NEAR_TIES`]: the caller solves the per-layer MILP.
+    ///
+    /// A choice differs in some weights/expert tier count or in the head, embedding or
+    /// drafter tier. The stage has one layer type and a fixed layer count, so a different
+    /// count vector raises some count: one binary per count excludes a choice.
+    #[allow(clippy::cast_precision_loss, clippy::type_complexity)]
+    fn near_ties(
+        pb: &Milp,
+        xs: &[f64],
+        time_us: f64,
+        groups: &[(usize, usize, usize, usize)],
+        singles: [&[usize]; 3],
+        layers: usize,
+    ) -> Result<Option<Vec<(Vec<f64>, f64)>>, CostError> {
+        let best: f64 = pb.canon.iter().zip(xs).map(|(c, v)| c * v).sum();
+        let mut rb = pb.clone();
+        let time_cols: Vec<_> = (0..pb.time.len())
+            .filter(|&j| pb.time[j] != 0.0)
+            .map(|j| (j, pb.time[j]))
+            .collect();
+        rb.add_row(
+            ..=time_us * (1.0 + CANON_REL_SLACK) + CANON_ABS_SLACK_US,
+            time_cols,
+        );
+        let margin =
+            best.abs() * (CANON_POS * (layers + 1) as f64 + CANON_REL_SLACK) + CANON_ABS_SLACK_US;
+        let canon_cols: Vec<_> = (0..pb.canon.len())
+            .filter(|&j| pb.canon[j] != 0.0)
+            .map(|j| (j, pb.canon[j]))
+            .collect();
+        rb.add_row(..=best + margin, canon_cols);
+        let mut keys: BTreeMap<(usize, usize, usize), Vec<usize>> = BTreeMap::new();
+        for &(tid, tw, te, m) in groups {
+            keys.entry((tid, tw, te)).or_default().push(m);
+        }
+        let mut found: Vec<(Vec<f64>, f64)> = Vec::new();
+        let exclude = |rb: &mut Milp, x: &[f64]| -> bool {
+            let mut differ = Vec::new();
+            for cols in keys.values() {
+                let now: f64 = cols.iter().map(|&m| x[m].round()).sum();
+                let hi: f64 = cols
+                    .iter()
+                    .map(|&m| pb.hi[m])
+                    .sum::<f64>()
+                    .min(layers as f64);
+                if now >= hi {
+                    continue;
+                }
+                // up = 1 forces this count above its value.
+                let up = rb.add_column_with_integrality(0.0, 0.0..=1.0, true);
+                let mut row: Vec<(usize, f64)> = cols.iter().map(|&m| (m, 1.0)).collect();
+                row.push((up, -(now + 1.0)));
+                rb.add_row(0.0.., row);
+                differ.push((up, 1.0));
+            }
+            for cols in singles {
+                for &c in cols {
+                    if x[c] < 0.5 {
+                        differ.push((c, 1.0));
+                    }
+                }
+            }
+            if differ.is_empty() {
+                return false;
+            }
+            rb.add_row(1.0.., differ);
+            true
+        };
+        if !exclude(&mut rb, xs) {
+            return Ok(Some(found));
+        }
+        loop {
+            let Some(sol) = solve_mip(&rb, true, None)? else {
+                return Ok(Some(found));
+            };
+            if found.len() == MAX_NEAR_TIES {
+                return Ok(None);
+            }
+            let x: Vec<f64> = sol.x[..pb.time.len()].to_vec();
+            let more = exclude(&mut rb, &x);
+            found.push((x, sol.gap));
+            if !more {
+                return Ok(Some(found));
+            }
+        }
     }
 
     fn constant(&self) -> Result<f64, CostError> {
@@ -2130,6 +2634,10 @@ struct MilpRow {
     lo: f64,
     hi: f64,
     coefs: Vec<(usize, f64)>,
+    /// Breaks symmetry between interchangeable layers for the integer solves only: dropped once
+    /// the integers are fixed, so the time-optimal face and the canonical vertex are those of
+    /// the problem without it (a tight symmetry row can carry a dual and narrow the face).
+    symmetry: bool,
 }
 
 fn bounds<R: RangeBounds<f64>>(r: &R) -> (f64, f64) {
@@ -2203,7 +2711,24 @@ impl Milp {
     ) {
         let (lo, hi) = bounds(&range);
         let coefs = coefs.as_ref().to_vec();
-        self.rows.push(MilpRow { lo, hi, coefs });
+        self.rows.push(MilpRow {
+            lo,
+            hi,
+            coefs,
+            symmetry: false,
+        });
+    }
+
+    /// A row of `add_row`'s kind that only breaks symmetry: see [`MilpRow::symmetry`].
+    fn add_symmetry_row<R: RangeBounds<f64>, C: AsRef<[(usize, f64)]>>(
+        &mut self,
+        range: R,
+        coefs: C,
+    ) {
+        self.add_row(range, coefs);
+        if let Some(row) = self.rows.last_mut() {
+            row.symmetry = true;
+        }
     }
 
     fn problem(&self, canonical: bool) -> RowProblem {
@@ -2597,6 +3122,7 @@ pub(crate) fn solve_canonical(
             .ok_or_else(|| fail("no placement at the time optimum"))?;
         let ints = canon_sol.x;
         fixed.fix_integers(&ints);
+        fixed.rows.retain(|r| !r.symmetry);
     }
     let timed = solve_exact(&fixed.problem(false), false, None)?
         .ok_or_else(|| fail("the integer choice has no placement"))?;
@@ -3010,6 +3536,17 @@ thread_local! {
     /// Canonical placements whose vertex couldn't be recomputed exactly (fell back to the
     /// solver's values).
     static INEXACT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Solve Engine stages with the per-layer MILP alone, to compare with the grouped model.
+    pub(crate) static NO_ENGINE_COUNTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The grouped Engine model is on unless `LAMPORT_ENGINE_COUNTS=0`, or a test turns it off.
+fn engine_counts_off() -> bool {
+    #[cfg(test)]
+    if NO_ENGINE_COUNTS.with(std::cell::Cell::get) {
+        return true;
+    }
+    std::env::var_os("LAMPORT_ENGINE_COUNTS").is_some_and(|v| v == "0")
 }
 
 fn solve_lp_with_duals(pb: &RowProblem) -> Result<Option<(Vec<f64>, f64)>, CostError> {
@@ -3867,6 +4404,64 @@ mod tests {
         placed
     }
 
+    /// The two searches reported on #479 after #496: a stage at its capacity limit, where the
+    /// grouped choice is feasible only within the solver's tolerance (Qwen3-32B on one Corsair
+    /// card), and a tie between weights and KV cache on the fast tier that only the position
+    /// premium breaks (Llama 3.2 3B).
+    #[test]
+    fn engine_counts_match_the_per_layer_milp_on_the_479_searches() {
+        use crate::cost::search::{DEFAULT_TIE_BAND, SplitSpace, Stages, TtftLimit};
+        for (model_name, machine_name, weight_format, prompt_tokens, target_s) in [
+            ("qwen3-32b", "corsair-1card", NumFormat::Mxint4, 128, 0.005),
+            ("llama-3.2-3b", "fractile-like", NumFormat::Bf16, 8192, 4.0),
+        ] {
+            let (model, m) = load_case(model_name, machine_name);
+            let cm = CostModel::new(&model, &m, Calib::default());
+            let plan = Plan {
+                weight_format,
+                kv_format: NumFormat::Bf16,
+                ..Plan::default()
+            };
+            let state = State {
+                contexts: vec![4096.0; 8],
+                ..State::default()
+            };
+            let space = SplitSpace {
+                groups: vec![1, 2, 4],
+                stages: Stages::Rebalanced,
+                ..SplitSpace::new(m.device_count)
+            };
+            let limit = TtftLimit {
+                prompt_tokens,
+                images: 0.0,
+                target_s,
+            };
+            let search = |off: bool| {
+                NO_ENGINE_COUNTS.with(|c| c.set(off));
+                let r = cm.search_within(
+                    &plan,
+                    &state,
+                    &space,
+                    Mode::Engine,
+                    true,
+                    DEFAULT_TIE_BAND,
+                    Some(limit),
+                );
+                NO_ENGINE_COUNTS.with(|c| c.set(false));
+                r.map(|r| {
+                    r.best
+                        .map(|b| (b.plan.layer_placement, b.step.tpot.to_bits()))
+                })
+            };
+            let (with, without) = (search(false), search(true));
+            assert_eq!(
+                format!("{with:?}"),
+                format!("{without:?}"),
+                "{model_name}@{machine_name}"
+            );
+        }
+    }
+
     /// Cases where capacity binds, so the time optimum has many placements (#157).
     fn spilling_cases() -> Vec<(&'static str, &'static str, u32, u32, usize, u32)> {
         vec![
@@ -3991,6 +4586,63 @@ mod tests {
             0,
             "a canonical vertex fell back to the solver's values"
         );
+    }
+
+    /// Grouping identical layers in Engine mode (#365) changes no placement: the per-layer
+    /// MILP alone gives the same plan, step time and objective, bit for bit.
+    #[test]
+    fn engine_counts_match_the_per_layer_milp() {
+        let mut compared = 0;
+        let mut differ = Vec::new();
+        // Spilling cases, plus two where an earlier version picked another equal-time placement:
+        // a tight symmetry row narrowed the time-optimal face (SN40L), and a tie between layer
+        // types that only the position premium breaks (Gemma 3, sliding and global layers).
+        let mut cases = spilling_cases();
+        cases.push(("llama-3.1-8b", "sn40l-8", 8, 1, 16, 8192));
+        cases.push(("gemma-3-4b", "corsair-4card", 8, 1, 4, 8192));
+        for (model_name, machine_name, tp, pp, conc, ctx_len) in cases {
+            let (model, m) = load_case(model_name, machine_name);
+            let cm = CostModel::new(&model, &m, Calib::default());
+            let mut plan = Plan {
+                tp,
+                pp,
+                ..Plan::default()
+            };
+            if machine_name.starts_with("corsair") {
+                plan.weight_format = NumFormat::Mxint8;
+                plan.compute_format = Some(NumFormat::Mxint8);
+            }
+            for conc in [1, conc, 4 * conc] {
+                let state = State {
+                    contexts: vec![f64::from(ctx_len); conc],
+                    ..State::default()
+                };
+                let at = format!("{model_name}@{machine_name} tp{tp} pp{pp} conc{conc}");
+                let with = place_on_path(&cm, &plan, &state, Mode::Engine, (false, 1));
+                NO_ENGINE_COUNTS.with(|c| c.set(true));
+                let without = place_on_path(&cm, &plan, &state, Mode::Engine, (false, 1));
+                NO_ENGINE_COUNTS.with(|c| c.set(false));
+                match (&with, &without) {
+                    (None, None) => {}
+                    (Some(a), Some(b)) => {
+                        compared += 1;
+                        if a.plan.layer_placement != b.plan.layer_placement
+                            || a.plan.placement != b.plan.placement
+                            || a.step.tpot.to_bits() != b.step.tpot.to_bits()
+                            || a.objective_s.to_bits() != b.objective_s.to_bits()
+                        {
+                            differ.push(format!(
+                                "{at}: objective {} vs {}, tpot {} vs {}",
+                                a.objective_s, b.objective_s, a.step.tpot, b.step.tpot
+                            ));
+                        }
+                    }
+                    _ => differ.push(format!("{at}: feasibility differs")),
+                }
+            }
+        }
+        assert!(differ.is_empty(), "{}", differ.join("\n"));
+        assert!(compared >= 10, "too few feasible cases ({compared})");
     }
 
     /// A solve that stops without an answer is a solver error, which the search propagates,

@@ -279,7 +279,11 @@ class Space:
 def _fast_tier(m: dict[str, Any]) -> dict[str, Any]:
     """The largest fast tier that holds weights: the one published runs read them from (HBM on
     RNGD, not its 256 MB of SRAM; the only one on a GPU)."""
-    kinds = ("hbm", "gddr", "sram")
+    kinds: tuple[str, ...] = ("hbm", "gddr", "sram")
+    # On a unified GPU the sole LPDDR tier serves weights. In a mixed system the
+    # larger LPDDR pool must not outrank the existing on-device choice (see #285).
+    if len(m["device"]["tiers"]) == 1:
+        kinds += ("lpddr",)
     fast = [t for t in m["device"]["tiers"]
             if "weights" in t.get("uses", []) and t.get("kind") in kinds]  # fmt: skip
     if not fast:
@@ -446,7 +450,7 @@ class Predictor:
             == detect.DEFAULT_PREFILL_EFFICIENCY
         )
         cm = (self._gfx942_reference if use_reference else self)._cm(p.model, x)
-        plan = _plan(p, self.sp.tier)
+        plan = _plan(p, self.sp.tier, self.base)
         pop = expert_popularity(self.root, self.base, p)
 
         sampled = _samples_last_position(p)
@@ -621,15 +625,39 @@ def _software_dequant(p: Point) -> float | None:
     return None
 
 
-def _plan(p: Point, tier: str) -> str:
+@functools.lru_cache(maxsize=64)
+def _bundled_machine_data(machine_name: str) -> Mapping[str, Any] | None:
+    path = Path(__file__).resolve().parents[2] / "machines" / f"{machine_name}.yaml"
+    if not path.is_file():
+        return None
+    return machine.load(path).data
+
+
+def _expert_row_padding(p: Point, base: Mapping[str, Any] | None = None) -> str | None:
+    """Per-expert M-dimension row padding for vLLM Marlin MXFP4 MoE kernels on non-native-FP4
+    CUDA GPUs (gated on device capabilities rather than a hardcoded machine-name list)."""
+    if p.engine != "vllm" or (p.expert_format or p.weight_format) != "mxfp4":
+        return None
+    image, _, tag = p.engine_version.rpartition(":")
+    if image != "vllm/vllm-openai" or tag not in _VLLM_SM90_MARLIN_TAGS:
+        return None
+    m = base if base is not None else _bundled_machine_data(p.machine)
+    if m is None or m.get("cost_kind") == "dataflow" or _has_native_expert_compute(m, p):
+        return None
+    return "marlin"
+
+
+def _plan(p: Point, tier: str, base: Mapping[str, Any] | None = None) -> str:
     align = _expert_alignment(p)
     dequant = _software_dequant(p)
+    padding = _expert_row_padding(p, base)
     return json.dumps({
         "tp": p.tp, "pp": p.pp, "dp": p.dp, "expert_parallel": p.expert_parallel,
         "weight_format": p.weight_format, "kv_format": p.kv_format,
         **({"expert_format": p.expert_format} if p.expert_format else {}),
         **({"expert_alignment": align} if align is not None else {}),
         **({"software_dequant": dequant} if dequant is not None else {}),
+        **({"expert_row_padding": padding} if padding is not None else {}),
         "act_format": "bf16", "default_placement": {tier: 1.0},
         "placement": {"kv": {tier: 1.0}},
     })  # fmt: skip
@@ -1141,7 +1169,8 @@ class Resolved:
             parts.append(f"{100 * a['held_out_model']:.0f}% on a held-out model")
         for e in a.get("external", []):
             parts.append(f"{100 * e['median_abs']:.0f}% against {e['source']} (never fitted)")
-        text = (f"{head}: TPOT median error " + ", ".join(parts).removeprefix("median error ")
+        metric = a.get("decode_metric", "TPOT")
+        text = (f"{head}: {metric} median error " + ", ".join(parts).removeprefix("median error ")
                 + "; fitted to published results, not your deployment")  # fmt: skip
         t = a.get("ttft")
         if t and t.get("prefill_shipped"):

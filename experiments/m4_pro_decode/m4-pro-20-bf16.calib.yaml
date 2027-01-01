@@ -1,0 +1,21 @@
+schema: calib-v1
+machine: m4-pro-20-bf16
+data_sha256: b6a001d675445c08be4d92deaf926be5691bfdd90f924f10f5035e5f9fa23f35
+environment: >-
+  Apple M4 Pro 20-core, 48 GiB, macOS 27.2.1 (26B131), Metal, MLX 0.32.5, MLX-LM
+  4cfc647, BF16 Qwen3-1.7B-Base, synchronous greedy decode
+tier_read_bytes_per_s: {}
+efficiency: {}
+overhead_layer_s: null
+c0_s:
+  value: -0.0027352206817291107
+  lo: -0.003472643931981037
+  hi: -0.0019977974314771842
+  "n": 6
+c1_s:
+  value: 0.0004946007273128049
+  lo: 0.00040517502285471733
+  hi: 0.0005840264317708926
+  "n": 6
+alpha_s: {}
+beta_bytes_per_s: {}

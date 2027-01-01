@@ -105,6 +105,7 @@ class Plan:
 
     expert_alignment: int | None = None  # physical matrix granularity per routed-expert shard
     software_dequant: float | None = None  # non-native narrow-weight GEMM rate in (0, 1]
+    expert_row_padding: str | None = None  # per-expert M-tile padding ("marlin" or None)
 
     def __post_init__(self) -> None:
         a = self.expert_alignment
@@ -118,6 +119,9 @@ class Plan:
             or not (0.0 < float(sd) <= 1.0)
         ):
             raise ValueError("software_dequant must be a finite number in (0, 1]")
+        erp = self.expert_row_padding
+        if erp is not None and erp != "marlin":
+            raise ValueError("expert_row_padding must be 'marlin' or None")
 
     @property
     def devices(self) -> int:
@@ -138,6 +142,11 @@ class Plan:
             **(
                 {"software_dequant": float(self.software_dequant)}
                 if self.software_dequant is not None
+                else {}
+            ),
+            **(
+                {"expert_row_padding": self.expert_row_padding}
+                if self.expert_row_padding is not None
                 else {}
             ),
             **({"state_format": self.state_format} if self.state_format else {}),
@@ -230,6 +239,56 @@ def _outranks(t: float, best: float) -> bool:
 
 def _unscaled(fmt: str) -> str:
     return _UNSCALED_FORMAT.get(fmt, fmt)
+
+
+def _marlin_block_m(tokens: float, top_k: int, experts: int) -> int:
+    """Tile size ``block_size_m`` selected by vLLM's Marlin MoE kernel, floored at 16.
+
+    Pinned to vLLM v0.22.0 (commit ``0b3ba88f165976e77ca5e6a7a3f5bba4562b80af``),
+    ``vllm/model_executor/layers/fused_moe/experts/marlin_moe.py`` lines 325-331."""
+    if experts <= 0 or tokens <= 0.0 or top_k <= 0:
+        return 16
+    avg = tokens * top_k / experts
+    block = 64
+    for b in (8, 16, 32, 48, 64):
+        block = b
+        if avg / b < 0.9:
+            break
+    return max(block, 16)
+
+
+def _expected_padded_rows(lam: float, block_m: int) -> float:
+    """Expected padded row count ``E[ceil(N / block_m) * block_m]`` for ``N ~ Poisson(lam)``."""
+    if lam <= 0.0:
+        return 0.0
+    if block_m <= 1:
+        return lam
+    if lam > 4.0 * block_m:
+        return lam + 0.5 * (block_m - 1)
+    k_max = int(lam + 6.0 * math.sqrt(max(lam, 1.0)) + 2 * block_m)
+    pk = math.exp(-lam)
+    e_pad = 0.0
+    for k in range(1, k_max + 1):
+        pk *= lam / k
+        if pk < 1e-14 and k > lam:
+            break
+        padded = ((k + block_m - 1) // block_m) * block_m
+        e_pad += pk * padded
+    return e_pad
+
+
+def _expected_padded_row_ratio(
+    tokens: float, pop: FloatArray | None, experts: int, top_k: int, block_m: int
+) -> float:
+    """Expected padded-to-unpadded routed row ratio across all experts."""
+    if tokens <= 0.0 or experts <= 0 or top_k <= 0 or block_m <= 1:
+        return 1.0
+    denom = tokens * top_k
+    if pop is not None:
+        padded = sum(_expected_padded_rows(tokens * float(pe), block_m) for pe in pop)
+        return max(padded / denom, 1.0)
+    lam = denom / experts
+    return max(_expected_padded_rows(lam, block_m) / lam, 1.0)
 
 
 class MachineView:
@@ -521,8 +580,7 @@ class CostModel:
             for tier, f in cm._fractions(dplan, "kv", layer.index).items():
                 used[tier] = used.get(tier, 0.0) + kv * f
         if own_head:
-            copies = 1 if cm.model.tied else 2
-            b = copies * cm.model.vocab * cm.model.hidden * fmt_bytes(dplan.weight_format)
+            b = cm.model.vocab_params * fmt_bytes(dplan.weight_format)
             for tier, f in cm._fractions(dplan, "lm_head").items():
                 used[tier] = used.get(tier, 0.0) + b / dplan.tp * f
         return used
@@ -804,6 +862,26 @@ class CostModel:
             return self.mv.peak(plan.compute_format)
         return self._weight_peak(plan.weight_format, None, plan.software_dequant)
 
+    def _expert_flops(
+        self, layer: Layer, plan: Plan, state: State, t_dev: float, t_ep: float
+    ) -> float:
+        if layer.moe is None:
+            return 0.0
+        moe = layer.moe
+        if self._ep_size(plan) > 1:
+            p = self._popularity(layer, state)
+            busiest = max(sum(p[e] * s for e, s in g) for g in self._expert_devices(layer, plan, p))
+            flops = 2.0 * t_ep * busiest * self._expert_elements(layer, plan)
+            moe_tokens = t_ep
+        else:
+            flops = 2.0 * t_dev * moe.top_k * self._expert_elements(layer, plan) / plan.tp
+            moe_tokens = t_dev
+        if plan.expert_row_padding == "marlin":
+            pop = None if state.expert_popularity is None else self._popularity(layer, state)
+            block_m = _marlin_block_m(moe_tokens, moe.top_k, moe.experts)
+            flops *= _expected_padded_row_ratio(moe_tokens, pop, moe.experts, moe.top_k, block_m)
+        return float(flops)
+
     def _compute_time(self, layer: Layer, plan: Plan, state: State, load: RankLoad) -> float:
         """§3: active-parameter GEMMs plus attention, per kind and efficiency."""
         ctx, t_dev, t_ep = load
@@ -832,19 +910,7 @@ class CostModel:
             for t in layer.tensors
             if t.shard != "expert" and t.cls not in ("norm", "hash_table")
         )
-        expert_flops = 0.0
-        if layer.moe is not None:
-            moe = layer.moe
-            if self._ep_size(plan) > 1:
-                p = self._popularity(layer, state)
-                busiest = max(
-                    sum(p[e] * s for e, s in g) for g in self._expert_devices(layer, plan, p)
-                )
-                expert_flops = 2.0 * t_ep * busiest * self._expert_elements(layer, plan)
-            else:
-                expert_flops = (
-                    2.0 * t_dev * moe.top_k * self._expert_elements(layer, plan) / plan.tp
-                )
+        expert_flops = self._expert_flops(layer, plan, state, t_dev, t_ep)
         n_decode = len(ctx) * (1 + state.spec_k)
         prefill = state.prefill_tokens if t_dev > n_decode else 0
         index_q = _index_read_tokens(layer, ctx)
@@ -858,7 +924,7 @@ class CostModel:
             attn += index_prefill_queries(layer, n, c0) * layer.index_flops
         attn += (n_decode + prefill) * layer.state_flops
         attn /= plan.tp
-        dense_gemm = 2.0 * t_dev * (mm_params + self.lora_elements(layer, plan))
+        lora_params = self.lora_elements(layer, plan)
         dec = n_decode / max(t_dev, 1.0)
         attn_peak = min(act_peak, peak)
 
@@ -867,8 +933,24 @@ class CostModel:
                 flops * dec / (p * eff["decode"]) + flops * (1 - dec) / (p * eff["prefill"])
             )
 
+        # Only base dense projections use the assumed block-FP4 prefill rate.
+        # Input packing stays in the activation streams. See fp4_prefill.py.
+        if (
+            prefill
+            and self._uses_profile(state)
+            and plan.weight_format in ("nvfp4", "mxfp4")
+            and plan.act_format == "bf16"
+            and plan.compute_format is None
+            and _unscaled(self._compute_format(plan)) == "fp4"
+        ):
+            rate = min(eff["prefill"], 0.50)
+            dense_time = 2 * mm_params / peak * (n_decode / eff["decode"] + prefill / rate)
+            dense_time += gemm_time(2 * t_dev * lora_params, peak)
+        else:
+            dense_time = gemm_time(2 * t_dev * (mm_params + lora_params), peak)
+
         return float(
-            gemm_time(dense_gemm, peak)
+            dense_time
             + gemm_time(expert_flops, expert_peak)
             + attn / (attn_peak * eff["attention"])
         )
@@ -1074,6 +1156,7 @@ class CostModel:
         kvb, sb = fmt_bytes(plan.kv_format), fmt_bytes(plan.states_format)
         vocab_bytes = fmt_bytes(vocab_format or plan.weight_format)
         emb = self.model.vocab * self.model.hidden * vocab_bytes / plan.tp
+        head = self.model.vocab * self.model.head_width * vocab_bytes / plan.tp
         worst = {t: 0.0 for t in mv.tier_order}
         last = len(layers_by_stage) - 1
         for s, layers in enumerate(layers_by_stage):
@@ -1089,7 +1172,7 @@ class CostModel:
                 ["lm_head"] if s == last and not (self.model.tied and plan.pp == 1) else []
             )
             for cls in heads:
-                b = emb + (self.vision_bytes(plan) if cls == "embedding" else 0.0)
+                b = emb + self.vision_bytes(plan) if cls == "embedding" else head
                 for tier, f in self._fractions(plan, cls).items():
                     used[tier] += b * f
             if s == last:
@@ -1141,7 +1224,7 @@ class CostModel:
         """LM head on the last stage: read the (vocab-parallel) matrix, then the GEMM."""
         mv = self.mv
         wb = fmt_bytes(plan.weight_format if sampled_rows is None else plan.act_format)
-        b = self.model.vocab * self.model.hidden * wb / plan.tp
+        b = self.model.vocab * self.model.head_width * wb / plan.tp
         t_read = 0.0
         for tier, f in self._fractions(plan, "lm_head").items():
             if mv.cost_kind == "in_memory_compute" and tier == mv.tier_order[0]:
@@ -1154,7 +1237,7 @@ class CostModel:
         else:
             rows = float(sampled_rows)
             peak = mv.peak(plan.act_format)
-        flops = 2.0 * rows * self.model.vocab * self.model.hidden / plan.tp
+        flops = 2.0 * rows * self.model.vocab * self.model.head_width / plan.tp
         return max(t_read, flops / (peak * float(mv.compute["efficiency"]["decode"])))
 
     def bucket(self, state: State) -> tuple[int, int] | None:
