@@ -1,0 +1,10 @@
+{
+  "utc": "2027-01-01T12:43:47Z",
+  "sha256": {
+    "fit.csv": "a5956975293a2a2360e531e2d3d9ebd0502319c972a00e006d8f4c66f84981de",
+    "heldout.csv": "b95e5d76c2eb34a59526e9092bd30aa071d37732fc1d0b3f88f6e6876586e7fe",
+    "probe.json": "64a4c44512727a2b07abcf3f70f839512ccbec0173883609ef2faedbb1cd27b9",
+    "measurements.yaml": "a61e52a7bc03aa45043f029c32b3644499a881680d8a6336881edcceddd86801",
+    "rtx5060ti-16g-1.calib.yaml": "f97878c882cfc3d7aac112b620124ebb71865d7ae28bc5b92cfafc4a125b744e"
+  }
+}

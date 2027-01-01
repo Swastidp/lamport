@@ -1,0 +1,12 @@
+{
+  "started_utc": "2026-12-30T15:16:01Z",
+  "model_sha256": "09a3dc00951e7ff3f1336acc943fd53fa545c37bf29c289503835b62fcce4580",
+  "kit_sha256": {
+    "PROTOCOL.md": "8d4256e6826ce255924f05f8d2ac5b9ea33eeeda8967e48b4a722bf6bcdce91f",
+    "downloads.json": "f39c53bdc8f4b1a731b36fe9893daf92c0ebe3acbfec3141d02589adcbc0a9e0",
+    "kit.py": "b1fa0a31499c6d4db38287393967697562224ed120bec00ae204dc571b5e65ca",
+    "collect.py": "19211c72762bb1dd781a8cfa736fa733db285d9133e863aea084384882cd8a56",
+    "probe.py": "ce9ff6c1268b12ec029d1c251b196a72559564e72c59dc35ad4d48340670369a",
+    "replay.py": "2913f1d9bd7f19e8b39fbf36bc176dbe194e4f352b232cf23f8b410c9b4db82e"
+  }
+}

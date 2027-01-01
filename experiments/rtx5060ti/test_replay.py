@@ -1,6 +1,6 @@
 """Offline checks: split, block integrity, freeze gate and recovery of a known synthetic truth.
 
-Adapted from ../rtx4060_laptop/test_replay.py. Needs no GPU and no measured files.
+Adapted from ../rtx4060_laptop/test_replay.py. Needs no GPU. The last test uses the measured files.
 """
 
 from __future__ import annotations
@@ -202,3 +202,23 @@ def test_hashes_after_collection_and_probe_failure_is_logged(data, tmp_path, mon
         f.write("\n")
     with pytest.raises(SystemExit, match="changed since"):
         kit.record_hashes()
+
+
+def test_committed_files_reproduce_the_entry(tmp_path):
+    here = replay.HERE
+    replay.check_freeze(here, here)  # raw data, fit inputs and calibration are the frozen ones
+    posted = json.loads((here / "hashes.json").read_text())
+    assert posted == {name: collect.sha256_file(here / name) for name in kit.HASHED}
+    replay.main(["fit", str(tmp_path)])
+    calibrate(tmp_path)
+    name = f"{replay.MACHINE}.calib.yaml"
+    ours, published = (yaml.safe_load((d / name).read_text()) for d in (tmp_path, here))
+    for key in ("c0_s", "c1_s"):
+        assert ours[key]["value"] == pytest.approx(published[key]["value"])
+    held = replay.observations("heldout")
+    points = public.load_corpus(here / "heldout.yaml")
+    assert {(p.isl, p.concurrency): p.value for p in points} == {
+        key: statistics.median(times) for key, times in held.items()
+    }
+    errors = [abs(replay.predict(str(here / name), p)[1] / p.value - 1) for p in points]
+    assert statistics.median(errors) == pytest.approx(0.0059, abs=1e-4)
