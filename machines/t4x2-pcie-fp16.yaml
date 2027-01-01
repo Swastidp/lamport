@@ -1,0 +1,61 @@
+# Two-card profile: the measured single T4 (machines/t4-fp16-1.yaml) plus a PCIe link.
+schema: machine-v1
+name: t4x2-pcie-fp16
+description: "2x NVIDIA T4 on Kaggle over PCIe, resident FP16 weights and KV"
+cost_kind: layerwise
+device_count: 2
+device:
+  paths:
+    - id: local
+      read_bytes_per_s: 267.9GB/s
+      source:
+        ref: >-
+          experiments/t4_fp16/raw.json, read, as in machines/t4-fp16-1.yaml.
+          Measured on one Kaggle T4, not re-measured on this host.
+        confidence: measured
+  tiers:
+    - name: vram
+      kind: gddr
+      path: local
+      capacity_bytes: 15636037632
+      kv_formats: [fp16]
+      uses: [weights, kv, scratch]
+      source:
+        ref: >-
+          experiments/t4_fp16/raw.json, total_memory_bytes, per card, as in
+          machines/t4-fp16-1.yaml. Device-visible capacity before allocating
+          weights, KV, workspace and runtime buffers.
+        confidence: measured
+  compute:
+    peak_flops_per_s: {fp16: 65000000000000}
+    efficiency: {decode: 0.236690, prefill: 0.350363, attention: 0.180391}
+    source:
+      ref: >-
+        https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/tesla-t4/t4-tensor-core-datasheet-951643.pdf
+        page 1, 65 TFLOP/s mixed FP16/FP32. Efficiencies are measurements on one
+        card, experiments/t4_fp16/raw.json, as in machines/t4-fp16-1.yaml.
+      confidence: vendor_doc
+topology:
+  - level: node
+    devices: 2
+    bytes_per_s: 3572273529
+    hop_ns: 61294
+    source:
+      ref: >-
+        experiments/t4x2_ab/smoke/link.json, vllm_custom, from linkprobe.py on a
+        Kaggle T4 x2 host on 29 December 2026. A line through the median times of
+        vLLM 0.34.0's own two-rank all-reduce, 4 KiB to 4 MiB: bytes_per_s is the
+        inverse slope, hop_ns the intercept. An effective figure for this
+        collective, not PCIe signalling speed. vLLM dispatches it before NCCL
+        when the cards are peer to peer, as these were.
+      confidence: measured
+capabilities:
+  hal_level: 0
+  decode_from_host: false
+source:
+  ref: >-
+    machines/t4-fp16-1.yaml (experiments/t4_fp16, Kaggle T4, 27 December 2026)
+    for every per-card figure, measured on one card. The inter-card link is
+    measured on two, experiments/t4x2_ab/smoke/link.json. Peak compute is the
+    vendor datasheet.
+  confidence: vendor_doc

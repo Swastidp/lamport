@@ -1,0 +1,35 @@
+1 Tesla T4, 15360 MiB, 580.178.04, 3, 16
+1 Tesla T4, 15360 MiB, 580.178.04, 3, 16
+1 GPU0	 X 	PHB	0-3	0		N/A
+1 GPU1	PHB	 X 	0-3	0		N/A
+1   PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+133 torch 2.14.0+cu130 cuda 13.0 vllm 0.34.0 lamport 0.5.0
+133 Tesla T4, 15360 MiB, 580.178.04, 3, 16
+133 Tesla T4, 15360 MiB, 580.178.04, 3, 16
+316 smoke_tp2 OK {"requests": 4, "errors": 0, "ended_short": 0} generated [16, 16, 16, 16] ['http://127.0.0.1:8000']
+316 (APIServer pid=208) INFO 12-29 20:45:09 [startup.py:96] non-default args: {'model_tag': 'Qwen/Qwen3-4B', 'model': 'Qwen/Qwen3-4B', 'dtype': 'float16', 'max_model_len': 2048, 'tensor_parallel_size': 2, 'kv_cache_dtype': 'float16'}
+316 (Worker_TP0 pid=267) INFO 12-29 20:45:57 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+446 smoke_dp2 OK {"requests": 4, "errors": 0, "ended_short": 0} generated [16, 16, 16, 16] ['http://127.0.0.1:8000', 'http://127.0.0.1:8001']
+446 (APIServer pid=545) INFO 12-29 20:47:50 [startup.py:96] non-default args: {'model_tag': 'Qwen/Qwen3-4B', 'model': 'Qwen/Qwen3-4B', 'dtype': 'float16', 'max_model_len': 2048, 'kv_cache_dtype': 'float16'}
+446 (EngineCore pid=581) INFO 12-29 20:48:08 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+446 (APIServer pid=546) INFO 12-29 20:47:50 [startup.py:96] non-default args: {'model_tag': 'Qwen/Qwen3-4B', 'port': 8001, 'model': 'Qwen/Qwen3-4B', 'dtype': 'float16', 'max_model_len': 2048, 'kv_cache_dtype': 'float16'}
+446 (EngineCore pid=588) INFO 12-29 20:48:08 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+--- smoke_tp2.0.log
+(APIServer pid=208) INFO 12-29 20:45:09 [startup.py:96] non-default args: {'model_tag': 'Qwen/Qwen3-4B', 'model': 'Qwen/Qwen3-4B', 'dtype': 'float16', 'max_model_len': 2048, 'tensor_parallel_size': 2, 'kv_cache_dtype': 'float16'}
+(Worker pid=267) INFO 12-29 20:45:56 [cuda_communicator.py:380] Using ['CUSTOM', 'PYNCCL'] all-reduce backends (in dispatch order) for group 'tp:0' out of potential backends: ['FLASHINFER_PCIE_IPC', 'FLASHINFER', 'NCCL_SYMM_MEM', 'QUICK_RED
+(Worker_TP0 pid=267) INFO 12-29 20:45:57 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(Worker_TP0 pid=267) INFO 12-29 20:46:52 [gpu_worker.py:795] Available KV cache memory: 10.3 GiB
+(EngineCore pid=244) INFO 12-29 20:47:29 [kv_cache_utils.py:1168] GPU KV cache size: 114,688 tokens, Maximum concurrency for 2,048 tokens per request: 56.00x
+(Worker_TP0 pid=267) WARNING 12-29 20:47:35 [jit_monitor.py:143] Triton kernel JIT compilation during inference: kernel_unified_attention. This causes a latency spike; consider extending warmup to cover this shape/config.
+--- smoke_dp2.0.log
+(APIServer pid=545) INFO 12-29 20:47:50 [startup.py:96] non-default args: {'model_tag': 'Qwen/Qwen3-4B', 'model': 'Qwen/Qwen3-4B', 'dtype': 'float16', 'max_model_len': 2048, 'kv_cache_dtype': 'float16'}
+(EngineCore pid=581) INFO 12-29 20:48:08 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=581) INFO 12-29 20:49:04 [gpu_worker.py:795] Available KV cache memory: 6.09 GiB
+(EngineCore pid=581) INFO 12-29 20:49:41 [kv_cache_utils.py:1168] GPU KV cache size: 31,744 tokens, Maximum concurrency for 2,048 tokens per request: 15.50x
+(EngineCore pid=581) WARNING 12-29 20:49:44 [jit_monitor.py:143] Triton kernel JIT compilation during inference: kernel_unified_attention. This causes a latency spike; consider extending warmup to cover this shape/config.
+--- smoke_dp2.1.log
+(APIServer pid=546) INFO 12-29 20:47:50 [startup.py:96] non-default args: {'model_tag': 'Qwen/Qwen3-4B', 'port': 8001, 'model': 'Qwen/Qwen3-4B', 'dtype': 'float16', 'max_model_len': 2048, 'kv_cache_dtype': 'float16'}
+(EngineCore pid=588) INFO 12-29 20:48:08 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=588) INFO 12-29 20:49:03 [gpu_worker.py:795] Available KV cache memory: 6.09 GiB
+(EngineCore pid=588) INFO 12-29 20:49:41 [kv_cache_utils.py:1168] GPU KV cache size: 31,744 tokens, Maximum concurrency for 2,048 tokens per request: 15.50x
+(EngineCore pid=588) WARNING 12-29 20:49:44 [jit_monitor.py:143] Triton kernel JIT compilation during inference: kernel_unified_attention. This causes a latency spike; consider extending warmup to cover this shape/config.

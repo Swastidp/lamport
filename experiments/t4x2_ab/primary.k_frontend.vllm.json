@@ -1,0 +1,43 @@
+{
+  "approximations": [],
+  "args": [
+    "--tensor-parallel-size",
+    "1",
+    "--data-parallel-size",
+    "2",
+    "--max-num-seqs",
+    "128",
+    "--max-model-len",
+    "512",
+    "--dtype",
+    "float16",
+    "--kv-cache-dtype",
+    "float16"
+  ],
+  "devices_per_replica": 2,
+  "engine": "vllm",
+  "env": {},
+  "provenance": {
+    "bound": {
+      "gap": 0.9999999999999993,
+      "tpot_bound_s": 0.05477470302910465
+    },
+    "calibration": "uncalibrated",
+    "config_sha256": "c72b1031274ff4626e434d0019e88e95a767460135db9ee492eb80652b786af1",
+    "lamport_version": "0.5.0",
+    "machine": "t4x2-pcie-fp16",
+    "machine_sha256": "d1cfbe97677cb2c8c8fda63d3818e97c667fb0150c37c86eeac4326faa569f5a",
+    "model": "smollm3-3b",
+    "split_space": "tp x dp x pp over 2 devices, EP allowed for MoE, G in [1], mode engine, even stages, rebalanced",
+    "workload": {
+      "concurrency": 256,
+      "mean_context": 512.0
+    },
+    "note": "control: vLLM's own data parallel in one server"
+  },
+  "realisable": true,
+  "replicas": 1,
+  "schema": "engine-launch-v1",
+  "unrealised": [],
+  "verified_against": "vLLM v0.34.0 (62d4bc3c)"
+}

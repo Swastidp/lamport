@@ -1,0 +1,17 @@
+smoke_secondary_default OK {"requests": 4, "errors": 0, "ended_short": 0} generated [16, 16, 16, 16] ['http://127.0.0.1:8000']
+smoke_secondary_plan OK {"requests": 4, "errors": 0, "ended_short": 0} generated [16, 16, 16, 16] ['http://127.0.0.1:8000', 'http://127.0.0.1:8001']
+--- smoke_secondary_default.0.log
+(APIServer pid=205) INFO 01-01 12:59:11 [startup.py:96] non-default args: {'model_tag': 'HuggingFaceTB/SmolLM3-3B', 'model': 'HuggingFaceTB/SmolLM3-3B', 'dtype': 'float16', 'max_model_len': 512, 'tensor_parallel_size': 2, 'kv_cache_dtype': 'float16'}
+(Worker pid=265) WARNING 01-01 12:59:56 [custom_all_reduce.py:284] Custom allreduce is disabled because your platform lacks GPU P2P capability or P2P test failed. To silence this warning, specify disable_custom_all_reduce=True explicitly.
+(Worker pid=264) WARNING 01-01 12:59:56 [custom_all_reduce.py:284] Custom allreduce is disabled because your platform lacks GPU P2P capability or P2P test failed. To silence this warning, specify disable_custom_all_reduce=True explicitly.
+(Worker pid=264) INFO 01-01 12:59:56 [cuda_communicator.py:380] Using ['PYNCCL'] all-reduce backends (in dispatch order) for group 'tp:0' out of potential backends: ['FLASHINFER_PCIE_IPC', 'FLASHINFER', 'NCCL_SYMM_MEM', 'QUICK_REDUCE', 'AITER_CUSTOM', 'CUSTOM', 'SYMM_MEM', 'PYNCCL'].
+(Worker_TP0 pid=264) INFO 01-01 12:59:58 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=242) INFO 01-01 13:01:13 [kv_cache_utils.py:1168] GPU KV cache size: 251,904 tokens, Maximum concurrency for 512 tokens per request: 492.00x
+--- smoke_secondary_plan.0.log
+(APIServer pid=532) INFO 01-01 13:01:33 [startup.py:96] non-default args: {'model_tag': 'HuggingFaceTB/SmolLM3-3B', 'model': 'HuggingFaceTB/SmolLM3-3B', 'dtype': 'float16', 'max_model_len': 512, 'kv_cache_dtype': 'float16', 'max_num_seqs': 128}
+(EngineCore pid=575) INFO 01-01 13:01:50 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=575) INFO 01-01 13:02:38 [kv_cache_utils.py:1168] GPU KV cache size: 97,280 tokens, Maximum concurrency for 512 tokens per request: 190.00x
+--- smoke_secondary_plan.1.log
+(APIServer pid=533) INFO 01-01 13:01:32 [startup.py:96] non-default args: {'model_tag': 'HuggingFaceTB/SmolLM3-3B', 'port': 8001, 'model': 'HuggingFaceTB/SmolLM3-3B', 'dtype': 'float16', 'max_model_len': 512, 'kv_cache_dtype': 'float16', 'max_num_seqs': 128}
+(EngineCore pid=568) INFO 01-01 13:01:50 [cuda.py:549] Using TRITON_ATTN attention backend out of potential backends: ['TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=568) INFO 01-01 13:02:38 [kv_cache_utils.py:1168] GPU KV cache size: 97,280 tokens, Maximum concurrency for 512 tokens per request: 190.00x

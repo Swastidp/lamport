@@ -1,0 +1,92 @@
+{
+ "seed": 20270101,
+ "points": {
+  "pilot": {
+   "model": "Qwen/Qwen3-0.6B-Base",
+   "concurrency": 256,
+   "prompt_tokens": 384,
+   "output_tokens": 128
+  }
+ },
+ "schedules": {
+  "pilot": [
+   {
+    "run": "prime_pilot",
+    "kind": "prime",
+    "point": "pilot",
+    "order": "F",
+    "baseline": "pilot.default",
+    "plan": "pilot.plan",
+    "concurrency": 256,
+    "requests": 512,
+    "seed": 20270101
+   },
+   {
+    "run": "aa1",
+    "kind": "aa",
+    "point": "pilot",
+    "order": "F",
+    "baseline": "pilot.default",
+    "plan": "pilot.default",
+    "concurrency": 256,
+    "requests": 512,
+    "seed": 20270102
+   },
+   {
+    "run": "f1",
+    "kind": "pair",
+    "point": "pilot",
+    "order": "F",
+    "baseline": "pilot.default",
+    "plan": "pilot.plan",
+    "concurrency": 256,
+    "requests": 512,
+    "seed": 20270103
+   },
+   {
+    "run": "r1",
+    "kind": "pair",
+    "point": "pilot",
+    "order": "R",
+    "baseline": "pilot.default",
+    "plan": "pilot.plan",
+    "concurrency": 256,
+    "requests": 512,
+    "seed": 20270104
+   },
+   {
+    "run": "k_frontend_f",
+    "kind": "control",
+    "point": "pilot",
+    "order": "F",
+    "baseline": "pilot.default",
+    "plan": "pilot.k_frontend",
+    "concurrency": 256,
+    "requests": 512,
+    "seed": 20270105
+   },
+   {
+    "run": "k_budget_f",
+    "kind": "control",
+    "point": "pilot",
+    "order": "F",
+    "baseline": "pilot.default",
+    "plan": "pilot.k_budget",
+    "concurrency": 256,
+    "requests": 512,
+    "seed": 20270106
+   },
+   {
+    "run": "k_solo_f",
+    "kind": "control",
+    "point": "pilot",
+    "order": "F",
+    "baseline": "pilot.default",
+    "plan": "pilot.k_solo",
+    "concurrency": 128,
+    "requests": 256,
+    "seed": 20270107
+   }
+  ]
+ }
+}

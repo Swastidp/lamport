@@ -1,0 +1,2 @@
+# Committed session data keeps its engine logs; the repository ignores *.log.
+!*.log
