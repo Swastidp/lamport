@@ -1,0 +1,61 @@
+session C
+link: 3.58 GB/s, 67 us, peer to peer True (from vLLM's engine log)
+packages: the same 200 as the pilot's
+prime_primary: priming, discarded (ok); JIT line in 3 of 3 engine logs
+aa1 AA output_tok_s 0.999 [0.785, 1.248]  tpot_mean_s 1.000 [0.990, 1.011]  ttft_p50_s 1.004 [1.001, 1.007]  ttft_p99_s 1.005 [0.999, 1.012]; JIT line in 2 of 2 engine logs
+    baseline 730 tok/s; peak running 256, waiting 227, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.63 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 29, engine 773, client 19, engine_other 0, rest 2 (under load)
+    plan     729 tok/s; peak running 256, waiting 186, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.76 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 28, engine 756, client 19, engine_other 0, rest 2 (under load)
+p1 F  output_tok_s 1.229 [0.990, 1.501]  tpot_mean_s 0.796 [0.788, 0.803]  ttft_p50_s 1.263 [1.260, 1.268]  ttft_p99_s 0.995 [0.960, 1.047]; JIT line in 3 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 185, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.73 s, GPU util 99/99 %, CPU busy 80%, CPU s: api_server 30, engine 769, client 19, engine_other 0, rest 2 (under load)
+    plan     897 tok/s; peak running 256, waiting 210, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.39 s, GPU util 98/100 %, CPU busy 10%, CPU s: api_server 23, engine 31, client 25, engine_other 0, rest 1 (under load)
+p2 R  output_tok_s 1.231 [0.991, 1.505]  tpot_mean_s 0.795 [0.788, 0.802]  ttft_p50_s 1.265 [1.262, 1.269]  ttft_p99_s 0.987 [0.962, 1.030]; JIT line in 3 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 207, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.50 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 29, engine 773, client 20, engine_other 0, rest 2 (under load)
+    plan     899 tok/s; peak running 256, waiting 158, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.39 s, GPU util 99/100 %, CPU busy 11%, CPU s: api_server 24, engine 31, client 26, engine_other 0, rest 1 (under load)
+p3 R  output_tok_s 1.228 [0.989, 1.500]  tpot_mean_s 0.797 [0.789, 0.804]  ttft_p50_s 1.267 [1.260, 1.271]  ttft_p99_s 1.032 [1.003, 1.048]; JIT line in 3 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 228, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.63 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 28, engine 774, client 19, engine_other 0, rest 2 (under load)
+    plan     896 tok/s; peak running 256, waiting 158, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.29 s, GPU util 96/99 %, CPU busy 11%, CPU s: api_server 26, engine 31, client 26, engine_other 0, rest 1 (under load)
+p4 F  output_tok_s 1.230 [0.990, 1.504]  tpot_mean_s 0.796 [0.789, 0.803]  ttft_p50_s 1.264 [1.260, 1.270]  ttft_p99_s 0.996 [0.948, 1.027]; JIT line in 3 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 238, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.68 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 28, engine 773, client 19, engine_other 0, rest 2 (under load)
+    plan     897 tok/s; peak running 256, waiting 210, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.39 s, GPU util 98/100 %, CPU busy 10%, CPU s: api_server 23, engine 30, client 25, engine_other 0, rest 1 (under load)
+aa2 AA output_tok_s 0.999 [0.785, 1.247]  tpot_mean_s 1.001 [0.991, 1.011]  ttft_p50_s 1.004 [0.998, 1.008]  ttft_p99_s 1.000 [0.995, 1.005]; JIT line in 2 of 2 engine logs
+    baseline 730 tok/s; peak running 256, waiting 211, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.53 s, GPU util 100/100 %, CPU busy 80%, CPU s: api_server 27, engine 774, client 19, engine_other 0, rest 2 (under load)
+    plan     730 tok/s; peak running 256, waiting 201, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.51 s, GPU util 100/100 %, CPU busy 80%, CPU s: api_server 26, engine 776, client 18, engine_other 0, rest 1 (under load)
+p5 R  output_tok_s 1.228 [0.989, 1.500]  tpot_mean_s 0.797 [0.789, 0.804]  ttft_p50_s 1.267 [1.263, 1.273]  ttft_p99_s 1.005 [0.963, 1.046]; JIT line in 2 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 197, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.45 s, GPU util 100/100 %, CPU busy 80%, CPU s: api_server 26, engine 775, client 18, engine_other 0, rest 1 (under load)
+    plan     896 tok/s; peak running 256, waiting 167, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.34 s, GPU util 97/100 %, CPU busy 10%, CPU s: api_server 21, engine 28, client 24, engine_other 0, rest 1 (under load)
+p6 F  output_tok_s 1.232 [0.991, 1.510]  tpot_mean_s 0.795 [0.787, 0.802]  ttft_p50_s 1.265 [1.262, 1.267]  ttft_p99_s 1.009 [0.956, 1.036]; JIT line in 2 of 3 engine logs
+    baseline 729 tok/s; peak running 256, waiting 207, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.55 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 28, engine 774, client 20, engine_other 0, rest 2 (under load)
+    plan     898 tok/s; peak running 256, waiting 221, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.40 s, GPU util 98/100 %, CPU busy 10%, CPU s: api_server 22, engine 29, client 24, engine_other 0, rest 1 (under load)
+p7 F  output_tok_s 1.226 [0.988, 1.498]  tpot_mean_s 0.798 [0.790, 0.805]  ttft_p50_s 1.267 [1.264, 1.271]  ttft_p99_s 1.035 [0.995, 1.058]; JIT line in 2 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 197, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.44 s, GPU util 100/100 %, CPU busy 80%, CPU s: api_server 26, engine 774, client 19, engine_other 0, rest 2 (under load)
+    plan     895 tok/s; peak running 256, waiting 199, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.40 s, GPU util 98/100 %, CPU busy 10%, CPU s: api_server 22, engine 28, client 24, engine_other 0, rest 1 (under load)
+p8 R  output_tok_s 1.228 [0.989, 1.500]  tpot_mean_s 0.796 [0.789, 0.803]  ttft_p50_s 1.264 [1.259, 1.267]  ttft_p99_s 0.996 [0.977, 1.029]; JIT line in 3 of 3 engine logs
+    baseline 730 tok/s; peak running 256, waiting 239, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.65 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 30, engine 769, client 21, engine_other 0, rest 2 (under load)
+    plan     896 tok/s; peak running 256, waiting 200, preemptions 0, peak KV 64%, prefix hits 0.0%, queue 1.38 s, GPU util 98/100 %, CPU busy 10%, CPU s: api_server 22, engine 29, client 25, engine_other 0, rest 1 (under load)
+aa3 AA output_tok_s 1.001 [0.785, 1.250]  tpot_mean_s 1.000 [0.989, 1.010]  ttft_p50_s 0.997 [0.992, 1.001]  ttft_p99_s 0.995 [0.985, 1.003]; JIT line in 2 of 2 engine logs
+    baseline 729 tok/s; peak running 256, waiting 191, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.40 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 29, engine 774, client 20, engine_other 0, rest 2 (under load)
+    plan     729 tok/s; peak running 256, waiting 207, preemptions 0, peak KV 48%, prefix hits 0.0%, queue 2.56 s, GPU util 100/100 %, CPU busy 81%, CPU s: api_server 27, engine 774, client 19, engine_other 0, rest 2 (under load)
+
+A/A output_tok_s, valid: aa1 0.999, aa2 0.999, aa3 1.001 (3 of 3)
+usable: yes
+
+primary: HuggingFaceTB/SmolLM3-3B C=256, 8 valid pairs, plan / default
+  output_tok_s: 1.229 [1.227, 1.231]  F 1.229  R 1.229
+  tpot_mean_s: 0.796 [0.795, 0.797]  F 0.796  R 0.796
+  ttft_p50_s: 1.265 [1.264, 1.267]  F 1.265  R 1.266
+  ttft_p99_s: 1.007 [0.992, 1.022]  F 1.009  R 1.005
+  forecast, uncalibrated (this planner picks tp1 dp2 here):
+    decode-only output_tok_s ratio 1.466 (outside)
+    simulated  output_tok_s 1.530 (outside)  tpot_mean_s 0.644 (outside)  ttft_p50_s 1.272 (outside)
+    baseline tok/s: decode-only 3187, simulated 973, measured 730 (16% of the planner's decode-only ceiling 4674)
+    plan     tok/s: decode-only 4674, simulated 1488, measured 896 (19% of the planner's decode-only ceiling 4674)
+  forecast, calibrated (this planner picks tp1 dp2 here):
+    decode-only output_tok_s ratio 1.049 (outside)
+    simulated  output_tok_s 1.373 (outside)  tpot_mean_s 0.728 (outside)  ttft_p50_s 1.272 (outside)
+    baseline tok/s: decode-only 2847, simulated 958, measured 730 (24% of the planner's decode-only ceiling 2985)
+    plan     tok/s: decode-only 2985, simulated 1315, measured 896 (30% of the planner's decode-only ceiling 2985)
+  verdict: plan faster
+
+gpu-log.csv, 2 cards
+  GPU 0: 3933 samples, 38-81 C, graphics clock min/median/max 300/1260/1590 MHz, power max 115 W, throttle reasons (samples) 0x0000000000000004 (2980), 0x0000000000000000 (520), 0x0000000000000001 (433)
+  GPU 1: 3933 samples, 38-83 C, graphics clock min/median/max 300/1155/1590 MHz, power max 96 W, throttle reasons (samples) 0x0000000000000004 (3002), 0x0000000000000000 (511), 0x0000000000000001 (420)
